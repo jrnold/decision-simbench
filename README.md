@@ -1,10 +1,10 @@
 # decision-simbench
 
 Code and results for two posts on whether decision models can predict how groups of people answer
-survey and decision questions:
+survey and decision questions (forthcoming on [www.jrnold.me](https://www.jrnold.me/blog/)):
 
-- [Can Decision Models Match Probability Distributions of Human Behavior?](posts/simbench-response-distributions.qmd)
-- [Do Decision Models Track How Groups Differ?](posts/simbench-group-differences.qmd)
+- Can Decision Models Match Probability Distributions of Human Behavior?
+- Do Decision Models Track How Groups Differ?
 
 The questions and the human answers come from [SimBench](http://simbench.tiancheng.hu/)
 ([arXiv 2510.17516](https://arxiv.org/abs/2510.17516)): 13,510 scenarios, each a question with
@@ -22,7 +22,6 @@ are reference points.
 
 | Path | Contents |
 | --- | --- |
-| `posts/` | The two posts (Quarto), their shared helpers (`_common.py`), plot styles, and figures |
 | `results/` | Every table the posts read, as small CSV files |
 | `results/runs.csv` | Settings and dates of every model run: engine, model, prompt task, record counts |
 | `src/simbench_di/` | Building the suite from SimBench, the model engines, and scoring |
@@ -40,19 +39,17 @@ uv run dvc remote add --local -d storage s3://my-bucket/decision-simbench
 uv sync --extra s3                       # or gs, azure
 ```
 
-## Render the posts
+## Use the results
 
-The posts read `results/` and the suite built from SimBench, so they need no model runs.
+The posts' numbers and figures are computed from the tables in `results/` and from the suite
+built from SimBench, so they need no model runs. To build the suite:
 
 ```sh
-uv sync --group post
+uv sync --group site                     # the analysis plus what the posts' code imports
 uv run python -m simbench_di fetch       # SimBench CSVs, pinned to a Hugging Face revision
 uv run python -m simbench_di build       # data/processed/suite/{rows.jsonl.gz,manifest.json}
 uv run python scripts/ablation_rows.py data/processed/suite/rows.jsonl.gz data/processed/ablation
-just render-posts                        # or: cd posts && uv run --group post quarto render <post>.qmd
 ```
-
-Rendering needs [Quarto](https://quarto.org/) and [just](https://just.systems/).
 
 ## Rebuild the analysis
 
@@ -128,7 +125,7 @@ the posts' methodology appendices give every equation.
 
 ## License
 
-Code: MIT (`LICENSE`). Results, figures, posts, and anything derived from SimBench:
+Code: MIT (`LICENSE`). Results and anything derived from SimBench:
 CC BY-NC-SA 4.0, as SimBench requires (`LICENSE-DATA.md`).
 
 Not affiliated with the SimBench authors, the Decision Index maintainers, or any model provider.

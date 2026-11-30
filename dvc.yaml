@@ -180,7 +180,7 @@ stages:
       - results/benchmarks.csv:
           cache: false
 
-  # Intervals and answer peakedness for the full-suite runs, cited in posts/.
+  # Intervals and answer peakedness for the full-suite runs, cited in the posts.
   post-stats:
     cmd: >-
       uv run --frozen --group post python scripts/post_stats.py

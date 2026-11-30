@@ -7,6 +7,3 @@ extend-ignore-re = ["\\b[0-9a-f]{7,40}\\b"]
 [default.extend-words]
 recal = "recal"  # recalibrated (brier_recal, diff_recal)
 unparseable = "unparseable"
-Mede = "Mede"    # author surname (Mede et al. 2025, TISP)
-Suh = "Suh"      # author surname (Suh et al. 2025)
-pn = "pn"         # PNGs

@@ -1221,6 +1221,11 @@ dev = [
     { name = "ty" },
 ]
 post = [
+    { name = "numpy" },
+    { name = "pandas" },
+    { name = "scipy" },
+]
+site = [
     { name = "altair" },
     { name = "jupyter" },
     { name = "matplotlib" },
@@ -1255,6 +1260,11 @@ dev = [
     { name = "ty", specifier = ">=0.0.91" },
 ]
 post = [
+    { name = "numpy", specifier = ">=2.5.4" },
+    { name = "pandas", specifier = ">=3.1.1" },
+    { name = "scipy", specifier = ">=1.18.1" },
+]
+site = [
     { name = "altair", specifier = ">=6.3.0" },
     { name = "jupyter", specifier = ">=1.1.1" },
     { name = "matplotlib", specifier = ">=3.11.2" },

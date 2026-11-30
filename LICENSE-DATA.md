@@ -7,8 +7,6 @@ Everything derived from SimBench is under the
 (CC BY-NC-SA 4.0), as SimBench's own license requires. That covers:
 
 - the result tables in `results/`,
-- the figures in `posts/figures/`,
-- the text and tables of the posts in `posts/`,
 - anything the pipeline builds from SimBench, such as `data/processed/`.
 
 SimBench itself is by Hu et al., [arXiv 2510.17516](https://arxiv.org/abs/2510.17516),
