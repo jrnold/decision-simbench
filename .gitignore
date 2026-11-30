@@ -1,3 +1,27 @@
+# DVC adds its own per-output entries; these lines are a guard against adding a data file to git
+# by hand. `.dvc` files are not matched, so they stay tracked.
+data/**/*.parquet
+data/**/*.nc
+data/**/*.zarr
+data/**/*.csv
+data/**/*.tsv
+data/**/*.json
+data/**/*.jsonl
+results/**/*.parquet
+
+# Hand-edited tables are the one kind of data in git.
+!data/manual/**
+
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Ad hoc runs from the README examples; tracked runs live in data/runs/ (DVC).
+/runs/
+
+# GitHub's Python template
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

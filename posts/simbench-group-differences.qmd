@@ -1,0 +1,523 @@
+---
+title: "Do Decision Models Track How Groups Differ?"
+subtitle: "On five surveys asked of many demographic groups, Perplexity Decider moves its answers between groups a little better than Claude Haiku. Three other decision models exaggerate the differences."
+date: 2026-11-23
+author: Jeff Arnold
+format:
+  html:
+    toc: true
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+jupyter: python3
+---
+
+```{python}
+#| label: setup
+from _common import *  # noqa: F403
+
+use_figure_dir("simbench-group-differences")
+
+grp = pd.read_csv(RESULTS / "group-resolution.csv")
+gall = grp[grp.survey == "all"].set_index(["metric", "setup"])
+by_survey = grp.set_index(["metric", "setup", "survey"]).value
+D, FLASH, DECIDER = "drex-v2.0-share", "decider-flash-v1.2-share", "decider-v1.2-share"
+MIDDLE = [k for k in SETUPS if k not in LOWER]  # the three decision models above a uniform guess
+GROUPED = ["Afrobarometer", "ESS", "ISSP", "LatinoBarometro", "OpinionQA"]
+
+
+def gci(metric, setup, digits=2):
+    r = gall.loc[(metric, setup)]
+    return f"{num(r.value, digits)} (95% interval {num(r.lo, digits)} to {num(r.hi, digits)})"
+
+
+def gval(metric, setup, digits=1):
+    return num(gall.loc[(metric, setup)].value, digits)
+
+
+def grange(metric, setups, digits=1):
+    vals = [gall.loc[(metric, k)].value for k in setups]
+    return f"{num(min(vals), digits)} to {num(max(vals), digits)}"
+
+
+DIFF_SHARE = gall.loc[("diff_share", H)].value
+
+# Rows whose group description names an attribute (age, religion, education, ideology)
+ATTR_ROWS = pd.read_json("../data/processed/ablation/attr-removed.jsonl.gz", lines=True)
+ATTR_N = ATTR_ROWS.family.value_counts()
+GROUPED_N = bench[(bench.score == bench.score.iloc[0]) & bench.track.str.startswith("Grouped/")]
+GROUPED_N = GROUPED_N.assign(survey=GROUPED_N.track.str.split("/").str[1]).set_index("survey").requests
+ATTR_SHARE = 100 * ATTR_N.sum() / GROUPED_N.sum()
+assert 10 < ATTR_SHARE < 15  # the text says "about one row in eight"
+
+ablation = pd.read_csv(RESULTS / "ablation-scores.csv").set_index(["setup", "subset", "variant"])
+ABLATION_SETUPS = [H, *SETUPS]
+OTHER_THAN_DECIDER = [k for k in SETUPS if k != DECIDER]
+assert all(ablation.loc[(k, "avg", "no-description - original")].hi < 0 for k in [H, *OTHER_THAN_DECIDER])
+assert ablation.loc[(DECIDER, "avg", "no-description - original")].value > 0
+_changes = ablation.xs("attr", level="subset").query("variant.str.endswith(' - original')").value
+_nodesc = ablation.xs("all", level="subset").query("variant.str.endswith(' - original')").drop(DECIDER, level="setup").value
+assert (-pd.concat([_changes, _nodesc]) >= 12).all()  # "at least 12 points"
+
+
+def ab(setup, subset, variant, digits=0):
+    return num(ablation.loc[(setup, subset, variant)].value, digits)
+
+
+def abci(setup, subset, variant, digits=0):
+    r = ablation.loc[(setup, subset, variant)]
+    return f"{num(r.value, digits)} (95% interval {num(r.lo, digits)} to {num(r.hi, digits)})"
+
+
+def abrange(subset, variant, setups=ABLATION_SETUPS):
+    v = [ablation.loc[(k, subset, variant)].value for k in setups]
+    return f"{num(min(v), 0)} to {num(max(v), 0)}"
+
+
+def sr(setup):
+    """How far a model's answers move across groups relative to what its direction warrants (s / r)."""
+    return gall.loc[("var_ratio", setup)].value ** 0.5 / gall.loc[("r", setup)].value
+
+
+def sr_range(setups):
+    v = [sr(k) for k in setups]
+    return f"{num(min(v), 1)} to {num(max(v), 1)}"
+
+
+assert all(sr(k) > 2 for k in LOWER) and all(sr(k) < 2 for k in MIDDLE)  # index < 0 iff s > 2r
+
+
+def cost(setup, subset, variant, ci=False):
+    """Points a change costs, as a positive number, with its interval if `ci`."""
+    r = ablation.loc[(setup, subset, variant)]
+    text = num(-r.value, 0)
+    return f"{text} (95% interval {num(-r.hi, 0)} to {num(-r.lo, 0)})" if ci else text
+
+
+def cost_range(subset, variant, setups=ABLATION_SETUPS):
+    """The range of points a change costs, as positive numbers, smallest first."""
+    v = [-ablation.loc[(k, subset, variant)].value for k in setups]
+    return f"{num(min(v), 0)} to {num(max(v), 0)}"
+```
+
+# Five surveys where only the group changes
+
+[The first post](simbench-response-distributions.html) scored six decision models (APIs that
+return a probability for each option of a choice) on how well they predict the
+share of a group choosing each option in [SimBench](https://arxiv.org/abs/2510.17516), with
+Claude Haiku 5.5 and Claude Sonnet 5.5 as reference points. This post asks a narrower question.
+Five of SimBench's surveys ask the same questions of many groups, one at a time. Most groups are a
+country in a survey year, such as Mauritanians in 2023; about one row in eight also names a demographic
+attribute: Finns aged 30 to 49, Americans who call themselves liberal. From one group to the next,
+only the group description changes. So these surveys test whether a model uses it: whether
+its answer moves from group to group the way people's answers do.
+
+To find out, I split a model's error on these surveys into two parts: missing the average answer
+across groups, and missing the differences between groups. I then score the second part against an
+answer that ignores the group description. As a direct test, I also rerun the models with the
+attribute removed, with another group's attribute swapped in, and with no description at all.
+
+In short:
+
+- **Decider tracks the differences between groups a little better than Haiku.** Its
+  group-difference index, where 0 means it gains nothing from the group description, is
+  `{python} gval("diff_index", DECIDER)` against Haiku's `{python} gval("diff_index", H)`. Sonnet
+  is well ahead, at `{python} gval("diff_index", S)`.
+- **Drex and Decider Flash, the best-performing decision models in the first post, gain only a
+  little from the group description**, at `{python} grange("diff_index", BEST)`.
+- **Clef, Jev, and Luna, the bottom three in the first post, move the right way, but too far.**
+  Giving every group the same answer would score better than their answers do.
+- **Every model uses the description, and in the right direction.** Removing the attribute costs
+  every model `{python} cost_range("attr", "attr-removed - original")` points on the
+  rows that name one, and swapping in another group's attribute costs
+  `{python} cost_range("attr", "attr-shuffled - original")`.
+- **Every model does worst on LatinoBarometro.**
+
+# Data: the five grouped surveys
+
+Each of the five grouped surveys (Afrobarometer, the European Social Survey or ESS, the
+International Social Survey Programme or ISSP, LatinoBarometro, and OpinionQA) asks about 20
+questions, each of dozens of groups (@tbl-surveys).
+A group is a country in a survey year ("The year is 2023. You are from Mauritania."; in OpinionQA, the
+United States in one of several years), or, in `{python} f"{ATTR_SHARE:.0f}%"` of the rows, a
+country plus one demographic attribute, such as "You are from Finland. You are in the 30-49 age
+group." So most of the differences between groups here are differences between countries or
+survey years. The same surveys also appear in SimBench asked of
+whole countries. Those versions count toward the first post's index but aren't used here.
+
+```{python}
+#| label: tbl-surveys
+#| tbl-cap: "The five grouped surveys. Attribute: the sentence some group descriptions add to the country and year, written as in SimBench's prompts, with its value in angle brackets. With an attribute: the share of test cases whose description names one. Questions: test cases, one per question and group. Respondents: median group size per test case."
+grouped = bench[(bench.score == bench.score.iloc[0]) & bench.track.str.startswith("Grouped/")]
+grouped = grouped.assign(survey=grouped.track.str.split("/").str[1]).set_index("survey")
+rows = [{"Survey": s,
+         "Attribute": GROUP_EXTRA[s].replace("<", "&lt;").replace(">", "&gt;"),
+         "With an attribute": f"{100 * ATTR_N[s] / GROUPED_N[s]:.0f}%",
+         "Questions": f"{grouped.loc[s, 'requests']:,.0f}",
+         "Respondents": f"{grouped.loc[s, 'median_group_size']:,.0f}"}
+        for s in GROUPED]
+Markdown(pd.DataFrame(rows).to_markdown(index=False, disable_numparse=True))
+```
+
+Every model gets the same prompts as in the first post
+([Prompts](simbench-response-distributions.html#sec-prompts)). The decision models get the share sentence: "Set
+your probability for each option to the share of the group that would choose that option."
+
+# Scoring the differences between groups {#sec-scoring}
+
+As in the [first post](simbench-response-distributions.html#sec-index), a model's error on a question is the
+squared (Brier) distance between its answer and the group's observed shares, minus the sampling
+noise expected in those shares. That distance splits exactly into two parts. Take each answer's
+average across the groups asked the question, and each group's *deviation* from that average. A
+model can miss the average answer, and it can miss the deviations, the differences between groups.
+Because the deviations sum to zero across groups, the two errors add up with no cross term. For the
+groups' observed shares, about `{python} f"{100 * DIFF_SHARE:.0f}%"` of a uniform guess's distance
+is in the differences between groups and the rest in the average answers.
+
+I score each part the way the index scores the whole. The **average-answer index** compares a
+model's error on the average answers with a uniform guess's. The **group-difference index**
+compares its error on the differences with a *group-blind* answer, one that gives every group the
+model's own average answer. On the group-difference index, a score of 0 means the model gained
+nothing from the group description, and 100 means it reproduced the differences between groups
+exactly. Below 0, its differences make it worse than ignoring the group.
+
+The group-difference index splits into calibration and resolution, as the Brier index does in the
+[first post](simbench-response-distributions.html#sec-calibration). Rescale a model's deviations by the one
+factor that scores best, keeping its average answers as they are. The rescaled index is the
+**resolution**: how much of the differences the model gets right once their size is fixed. The
+points the rescaling recovers are the **calibration loss**, and the index is the resolution minus
+the calibration loss. The rescaling can shrink or stretch the deviations but not flip them.
+@sec-group-math gives the formulas.
+
+Two simpler numbers describe the differences themselves. The **direction** is the correlation
+between the model's deviations and the people's. It says whether the answers move the right way,
+whatever the size of the moves. The **variance between groups** says how big the moves are: the
+variance of the model's deviations over the true variance of the people's. At 1, the model's
+answers differ across groups as much as the groups truly do.
+
+Take a made-up yes/no question asked of three countries, where 30%, 50%, and 70% of people say
+yes. The people's deviations from the 50% average are −20, 0, and +20 points:
+
+| Model | Deviations | Group-difference index | Calibration loss | Resolution | Direction | Variance |
+|---|---|---|---|---|---|---|
+| People | −20, 0, +20 | 100 | 0 | 100 | 1 | 1 |
+| Ignores the group | 0, 0, 0 | 0 | 0 | 0 | undefined | 0 |
+| Right way, half as far | −10, 0, +10 | 75 | 25 | 100 | 1 | 0.25 |
+| Right way, 1.5 times as far | −30, 0, +30 | 75 | 25 | 100 | 1 | 2.25 |
+| Right way, twice as far | −40, 0, +40 | 0 | 100 | 100 | 1 | 4 |
+| Wrong way | +10, 0, −10 | −125 | 125 | 0 | −1 | 0.25 |
+
+Every right-way row has the people's resolution, 100, and differs only in calibration:
+understating the differences by half costs as much as overstating them by half, and doubling
+them throws away everything the model got right about their direction. The wrong-way row can at
+best be shrunk to ignoring the group, so its resolution is 0. Direction can't tell the four
+right-way rows apart. Variance between groups can, but only the group-difference index says what
+the size of the moves costs.
+
+# Results
+
+## Decider is a little ahead of Haiku, and the bottom three would do better ignoring the group
+
+**Decider is a little ahead of Haiku, and most of its lead is calibration** (@fig-groups).
+
+- Decider's group-difference index is `{python} gci("diff_index", DECIDER, 1)`, against
+  Haiku's `{python} gci("diff_index", H, 1)`, a difference of
+  `{python} gci("diff_index", DECIDER + " - " + H, 1)`. Sonnet is well ahead of both, at
+  `{python} gci("diff_index", S, 1)`.
+- Haiku loses `{python} gval("diff_miscal", H)` points to calibration, Decider
+  `{python} gval("diff_miscal", DECIDER)`. Their resolution is level: Decider's is
+  ahead by `{python} gci("diff_recal", DECIDER + " - " + H, 1)` points.
+- Decider is good at how groups differ and poor at where they start. Its average-answer index is
+  `{python} gval("avg_index", DECIDER)`, worse than a uniform guess, against Haiku's
+  `{python} gval("avg_index", H)`. The first post shows the same weakness, where it ranks third
+  among the decision models overall.
+
+**The best-performing models gain a little from the group description.** Drex and Decider Flash
+score `{python} grange("diff_index", BEST)`, a fraction of Haiku's, and trail it in both parts. Of
+Drex's `{python} num(-gall.loc[("diff_index", D + " - " + H)].value)`-point gap,
+`{python} gval("diff_miscal", D + " - " + H)` points are calibration and
+`{python} num(-gall.loc[("diff_recal", D + " - " + H)].value)` resolution. Of Decider Flash's
+`{python} num(-gall.loc[("diff_index", FLASH + " - " + H)].value)`,
+`{python} gval("diff_miscal", FLASH + " - " + H)` are calibration and
+`{python} num(-gall.loc[("diff_recal", FLASH + " - " + H)].value)` resolution.
+
+**The bottom three move the right way, but too far.** Clef, Jev, and Luna score
+`{python} grange("diff_index", LOWER)`, so one answer for every group would be closer to the
+groups' shares. This is the same overconfidence they show overall. They lose
+`{python} grange("diff_miscal", LOWER)` points to calibration. Rescaled, they would score
+`{python} grange("diff_recal", LOWER)`, level with the best-performing models at
+`{python} grange("diff_recal", BEST)`.
+
+```{python}
+#| label: fig-groups
+#| fig-cap: "Group-difference index (left: skill on the differences between groups over a group-blind answer that gives every group the model's own average answer; 0 = gains nothing from the group description, 100 = reproduces the differences), split into the calibration loss (middle: the points the best single rescaling of the model's deviations recovers) and the resolution (right: the index after that rescaling). The index is the resolution minus the calibration loss. The rescaling factor is fitted per survey to the same questions it is scored on, so the resolution is optimistic about what one rescaling would achieve on new questions. Mean over the five grouped surveys, with 95% intervals from resampling questions within each survey. Decision models use the share sentence. Claude Sonnet 5.5 and Haiku 5.5 (blue) for reference."
+#| fig-alt: "Three dot plots. Group-difference index: Sonnet 57, Perplexity Decider v1.2 34, Haiku 29, Perplexity Decider Flash v1.2 15, Nace.AI Drex v2.0 10, Clef −19, Jev −44, Luna −57. Calibration loss: Sonnet 1, Decider 3, Haiku 6, Decider Flash 10, Drex 16, Clef 46, Jev 75, Luna 78. Resolution: Sonnet 59, Decider 37, Haiku 35, Jev 31, Clef 27, Drex 27, Decider Flash 25, Luna 21."
+rows = [S, H, *sorted(SETUPS, key=lambda k: -gall.loc[("diff_index", k)].value)]
+
+
+def group_frame(metric, name, digits):
+    df = rows_frame(rows).assign(value=[gall.loc[(metric, k)].value for k in rows],
+                                 lo=[gall.loc[(metric, k)].lo for k in rows],
+                                 hi=[gall.loc[(metric, k)].hi for k in rows])
+    df["Model"] = df.label
+    df[name] = df.value.map(lambda v: num(v, digits))
+    df["95% interval"] = [ci_text(a, b, digits) for a, b in zip(df.lo, df.hi, strict=True)]
+    return df
+
+
+left = dot_chart(group_frame("diff_index", "Group-difference index", 1),
+                 ["Group-difference index", "(0 = ignores the group)"], refs=(0,),
+                 domain=[-95, 70], values=[-50, 0, 50], width=200,
+                 tooltip=["Model:N", "Group-difference index:N", "95% interval:N"])
+mid = dot_chart(group_frame("diff_miscal", "Calibration loss", 1),
+                ["Calibration loss", "(points)"], refs=(0,), domain=[0, 95],
+                values=[0, 40, 80], labels=False, width=140,
+                tooltip=["Model:N", "Calibration loss:N", "95% interval:N"])
+right = dot_chart(group_frame("diff_recal", "Resolution", 1),
+                  ["Resolution", "(index after rescaling)"], refs=(0,), domain=[0, 70],
+                  values=[0, 30, 60], labels=False, width=140,
+                  tooltip=["Model:N", "Resolution:N", "95% interval:N"])
+finish("groups", vl.hconcat(left, mid, right, spacing=32), container=False,
+       description='Three dot plots. Group-difference index: Sonnet 57, Perplexity Decider v1.2 34, Haiku 29, Perplexity Decider Flash v1.2 15, Nace.AI Drex v2.0 10, Clef −19, Jev −44, Luna −57. Calibration loss: Sonnet 1, Decider 3, Haiku 6, Decider Flash 10, Drex 16, Clef 46, Jev 75, Luna 78. Resolution: Sonnet 59, Decider 37, Haiku 35, Jev 31, Clef 27, Drex 27, Decider Flash 25, Luna 21.')
+```
+
+## Direction and size of the moves
+
+**Direction and variance show where the calibration loss comes from** (@fig-group-direction).
+
+- Decider and Haiku move less than the groups truly differ, with variances between groups of
+  `{python} gci("var_ratio", DECIDER)` (Decider) and `{python} gci("var_ratio", H)`
+  (Haiku), but more than their direction warrants. A calibrated model's variance is the square of
+  its direction (@sec-group-math). Decider's direction is `{python} gci("r", DECIDER)`, so a
+  calibrated Decider would have a variance of
+  `{python} num(gall.loc[("r", DECIDER)].value ** 2, 2)`. Haiku's is
+  `{python} gci("r", H)`, for a calibrated variance of
+  `{python} num(gall.loc[("r", H)].value ** 2, 2)`.
+- The bottom three's direction, `{python} grange("r", LOWER, 2)`, is close to the other decision
+  models', `{python} grange("r", MIDDLE, 2)`, but they move `{python} sr_range(LOWER)` times as
+  far as their direction warrants, against `{python} sr_range(MIDDLE)` for the other decision
+  models. The index falls below 0 once a model moves more than twice as far as its direction
+  warrants, as in the table's "twice as far" row: past that point, the size of the moves costs
+  more than their direction gains.
+
+```{python}
+#| label: fig-group-direction
+#| fig-cap: "Direction (left: noise-corrected correlation between a model's and people's deviations from each question's average across groups) and variance between groups (right: variance of a model's deviations over the noise-corrected variance of people's; 1 = differs across groups as much as people truly do). Mean over the five grouped surveys, with 95% intervals from resampling questions within each survey. Rows in the same order as @fig-groups. Decision models use the share sentence. Claude Sonnet 5.5 and Haiku 5.5 (blue) for reference."
+#| fig-alt: "Two dot plots. Direction: Sonnet 0.76, Decider 0.59, Haiku 0.57, the other decision models 0.43 to 0.54. Variance between groups: Decider 0.48, Decider Flash 0.59, Haiku 0.63, Sonnet and Drex 0.77, Clef 1.37, Luna 1.70, Jev 1.97."
+dleft = dot_chart(group_frame("r", "Direction", 2), ["Direction", "(correlation)"], refs=(),
+                  domain=[0, 1], values=[0, 0.5, 1], width=200,
+                  tooltip=["Model:N", "Direction:N", "95% interval:N"])
+dright = dot_chart(group_frame("var_ratio", "Variance between groups", 2),
+                   ["Variance between groups", "(1 = true variance)"], refs=(1,),
+                   domain=[0, 2.4], values=[0, 1, 2], labels=False, width=200,
+                   tooltip=["Model:N", "Variance between groups:N", "95% interval:N"])
+finish("group-direction", vl.hconcat(dleft, dright, spacing=32), container=False,
+       description='Two dot plots. Direction: Sonnet 0.76, Decider 0.59, Haiku 0.57, the other decision models 0.43 to 0.54. Variance between groups: Decider 0.48, Decider Flash 0.59, Haiku 0.63, Sonnet and Drex 0.77, Clef 1.37, Luna 1.70, Jev 1.97.')
+```
+
+## Survey by survey
+
+```{python}
+MODELS = [S, H, *sorted(SETUPS, key=lambda k: -gall.loc[("diff_index", k)].value)]
+survey_index = pd.DataFrame({s: {k: by_survey[("diff_index", k, s)] for k in MODELS}
+                             for s in GROUPED})
+worst = survey_index.idxmin(axis=1)
+best = survey_index.idxmax(axis=1)
+best_opinionqa = [k for k in MODELS if best[k] == "OpinionQA"]
+assert (worst == "LatinoBarometro").all()
+assert max(GROUPED, key=lambda s: by_survey[("diff_share", H, s)]) == "LatinoBarometro"
+```
+
+The mean over five surveys hides a wide spread (@tbl-by-survey). Every model does worst on
+LatinoBarometro. There Haiku scores
+`{python} num(survey_index.loc[H, "LatinoBarometro"])`, no better than ignoring the group, and
+every decision model but Decider scores below 0. This isn't because its groups barely differ:
+LatinoBarometro has the largest share of a uniform guess's distance in the differences between
+groups, `{python} f"{100 * by_survey[('diff_share', H, 'LatinoBarometro')]:.0f}%"`. Only
+`{python} f"{100 * ATTR_N['LatinoBarometro'] / GROUPED_N['LatinoBarometro']:.0f}%"` of its rows
+name an education level, so those differences are mostly between Latin American countries, and
+every model misses them. Claude, Decider, Drex, and Decider Flash do best on OpinionQA, whose groups
+are Americans in different survey years and, in a few rows, of different ideologies. The ranking among the models is steadier than the
+level: Sonnet leads on every survey, and Decider is the best decision model on every survey.
+
+```{python}
+#| label: tbl-by-survey
+#| tbl-cap: "Group-difference index on each grouped survey (0 = gains nothing from the group description, 100 = reproduces the differences between groups). Mean: the mean over the five surveys, as in @fig-groups. Bottom row: the share of a uniform guess's distance from the observed shares that lies in the differences between groups, which is the same for every model. Decision models use the share sentence."
+assert set(best_opinionqa) >= {S, H, *MIDDLE}
+assert (survey_index.loc[SETUPS].drop(DECIDER).loc[:, "LatinoBarometro"] < 0).all()
+assert (survey_index.idxmax() == S).all()
+assert (survey_index.loc[SETUPS].idxmax() == DECIDER).all()
+cols = {s: s for s in GROUPED}
+table = [{"Model": row_label(k), **{cols[s]: num(survey_index.loc[k, s]) for s in GROUPED},
+          "Mean": gval("diff_index", k)} for k in MODELS]
+table.append({"Model": "Differences' share of a uniform guess's distance",
+              **{cols[s]: f"{100 * by_survey[('diff_share', H, s)]:.0f}%" for s in GROUPED},
+              "Mean": f"{100 * DIFF_SHARE:.0f}%"})
+Markdown(pd.DataFrame(table).to_markdown(index=False, disable_numparse=True))
+```
+
+## Removing or changing the group description
+
+The group-difference index compares a model with its own group-blind answer. A more direct test
+changes the description, asks the model again, and scores both answers with the first post's
+[Brier index](simbench-response-distributions.html#sec-index) (@sec-ablation). On the rows that name an
+attribute, I delete it (keeping the country and year) or swap in another value of the same
+attribute from the same survey, such as "liberal" for "conservative". On every row, I also replace
+the whole description with "You are a group of individuals." If a model uses the description the
+way the groups' answers depend on it, each change should cost it skill, and swapping in the wrong
+attribute should cost more than deleting it.
+
+```{python}
+#| label: tbl-ablation
+#| tbl-cap: "Brier index (noise-corrected Brier skill over a uniform guess, mean over the five grouped surveys) with the group description as given and changed. Left: the rows whose description names an attribute; right: all grouped rows. Change: index points against the description as given, with 95% intervals from resampling questions within each survey (paired). Decision models use the share sentence. Unanswered questions (Luna refused 0.5% to 6%) count as a uniform guess. No Sonnet runs."
+ab_table = [{
+    "Model": row_label(k),
+    "Attribute rows: as given": ab(k, "attr", "original"),
+    "Attribute removed (change)": abci(k, "attr", "attr-removed - original").replace("95% interval ", ""),
+    "Attribute swapped (change)": abci(k, "attr", "attr-shuffled - original").replace("95% interval ", ""),
+    "All rows: as given": ab(k, "all", "original"),
+    "No description (change)": abci(k, "all", "no-description - original").replace("95% interval ", ""),
+} for k in ABLATION_SETUPS]
+assert all(ablation.loc[(k, "attr", "attr-removed - original")].hi < 0 for k in ABLATION_SETUPS)
+assert all(ablation.loc[(k, "attr", "attr-removed - original")].value
+           <= ablation.loc[(H, "attr", "attr-removed - original")].value + 0.5 for k in SETUPS)
+assert all(ablation.loc[(k, "attr", "attr-shuffled - original")].value
+           < ablation.loc[(k, "attr", "attr-removed - original")].value for k in ABLATION_SETUPS)
+Markdown(pd.DataFrame(ab_table).to_markdown(index=False, disable_numparse=True))
+```
+
+**Every model uses the attribute, and moves the right way.** Deleting it costs every model skill
+on those rows: Haiku `{python} cost(H, "attr", "attr-removed - original", ci=True)` points, the
+decision models `{python} cost_range("attr", "attr-removed - original", SETUPS)`. Swapping in the
+wrong value costs much more, `{python} cost_range("attr", "attr-shuffled - original")` points, so the answers
+don't just change with the attribute, they move toward the group it names. The decision models
+lean on the attribute at least as much as Haiku does: deleting it costs each of them about as much
+as it costs Haiku, or more.
+
+**Without a description, the other models' average answers get much worse; Decider's don't.**
+With no description at all, Haiku loses `{python} cost(H, "all", "no-description - original", ci=True)`
+points on the grouped surveys, Drex `{python} cost(D, "all", "no-description - original")`, and Jev
+`{python} cost("jev-1.14-share", "all", "no-description - original")`. Decider loses only
+`{python} cost(DECIDER, "all", "no-description - original", ci=True)`: its answers with a
+description are barely better than its answers without one.
+
+The split from @sec-scoring shows why. Without a description, a model gives every group of a
+question the same answer, so it loses whatever it got right about the differences between groups.
+For most models, the description also sets the starting point: Haiku's average-answer index falls
+from `{python} ab(H, "avg", "original")` to `{python} ab(H, "avg", "no-description")` without it,
+and every other decision model's falls too, by `{python} cost_range("avg", "no-description - original", OTHER_THAN_DECIDER)`
+points. Decider's doesn't fall: it goes from `{python} ab(DECIDER, "avg", "original")` to
+`{python} ab(DECIDER, "avg", "no-description")`, a change of
+`{python} abci(DECIDER, "avg", "no-description - original")`. So the description helps Decider
+with the differences between groups but not with where the groups start.
+
+# What this doesn't show
+
+**The test covers five opinion surveys, mostly differences between countries.** In
+`{python} f"{ATTR_SHARE:.0f}%"` of the rows a group also has one attribute, never more than one. The test says nothing
+about whether decision models track group differences in gambles, moral dilemmas, or judgments, or
+how they combine several attributes. The description test is a single run of each model, without
+Sonnet.
+
+**The resolution is optimistic.** The rescaling is fitted per survey to the same questions it is
+scored on, so the resolution overstates what one rescaling would do on new questions.
+
+**The decision models get one wording.** All use the share sentence. The first post shows that the
+wording moves their overall scores a lot
+([Prompt variants](simbench-response-distributions.html#sec-prompt-variants)). I haven't checked how much it moves
+the differences between groups.
+
+**Some survey questions ask for facts about the respondent.** Across the seven surveys in the first
+post, about one in seven scored questions ask for a fact about the respondent or their household, such as their religion or a parent's job
+([What this doesn't show](simbench-response-distributions.html#sec-limits)). On those, tracking the
+differences between groups means knowing each group's demographics, not simulating how its members
+form opinions.
+
+# Appendix: methodology
+
+## Group differences {#sec-group-math}
+
+For question $j$ asked of $G_j$ groups, group $g$, and option $k$, write the model's
+answer and the observed share as averages plus deviations, $p_{gk} = \bar p_k + x_{gk}$ and
+$\hat q_{gk} = \bar q_k + y_{gk}$. Then
+
+$$
+\sum_{g,k} (p_{gk} - \hat q_{gk})^2
+= \underbrace{G_j \sum_k (\bar p_k - \bar q_k)^2}_{\text{average answer}}
++ \underbrace{\sum_{g,k} (x_{gk} - y_{gk})^2}_{\text{differences between groups}}.
+$$
+
+The sampling noise in the observed shares splits the same way: a share with noise variance
+$v_{gk} = \hat q_{gk}(1 - \hat q_{gk})/(n_g - 1)$ puts $v_{gk}/G_j$ into the average and the rest
+into the deviations, $N = \sum_j (1 - 1/G_j) \sum_{g,k} v_{gk}$ over a survey. A group-blind
+answer has $x = 0$, so its noise-corrected error on the differences is $\sum y^2 - N$, how much
+the groups *truly* differ. Summing over a survey's questions, groups, and options,
+
+$$
+\text{group-difference index}
+= 100 \left(1 - \frac{\sum (x - y)^2 - N}{\sum y^2 - N}\right)
+= 100\, \frac{2 \sum x y - \sum x^2}{\sum y^2 - N},
+$$
+
+$$
+\text{direction} = \frac{\sum x y}{\sqrt{\sum x^2 \, \big(\sum y^2 - N\big)}}.
+$$
+
+Both are corrected for noise: observed shares differ across groups partly by chance, even when the
+groups truly agree, and $N$ is the expected size of that chance variation. Let
+$s = \sqrt{\sum x^2 / (\sum y^2 - N)}$ be the *spread* of the differences, how far the model's
+answers move across groups relative to how far the groups truly differ. Then the index is
+$100\,(2 r s - s^2)$, with $r$ the direction. Rescaling the deviations to $\beta x$ scores best at
+$\beta = r / s$, the calibration slope of the differences, which leaves $s = r$. So
+
+$$
+\text{group-difference index}
+= \underbrace{100\, r^2}_{\text{resolution}}
+- \underbrace{100\, (r - s)^2}_{\text{calibration loss}}
+$$
+
+when $r > 0$, as it is for every model here. The variance between groups is $s^2$. A calibrated
+model has $s = r$, so its variance is $r^2$: unless it knows the differences perfectly, it should
+move *less* than the groups truly differ, in proportion to how well it knows which way they go. I
+average each number over the five surveys, and the split holds for the averages too. The
+average-answer and group-difference indexes recombine into the index on each grouped survey,
+weighted by how much of a uniform guess's distance each holds.
+
+### The group-description test {#sec-ablation}
+
+`scripts/ablation_rows.py` writes three versions of the grouped rows in which only the group
+description changes; the question, the observed shares, and the scoring are those of the original
+rows. *Attribute removed* deletes the attribute sentence from the
+`{python} f"{ATTR_N.sum():,}"` rows that have one, keeping the country and year. *Attribute
+swapped* replaces the attribute's value in those rows with a different value of the same attribute
+drawn at random from the values in the same survey. *No description* replaces the whole description
+in all `{python} f"{GROUPED_N.sum():,}"` grouped rows with "You are a group of individuals."
+Each model ran once on each version, with the same request and settings as its main run: the
+decision models with the share sentence, Haiku through the Message Batches API at effort low.
+
+Each version is scored with the Brier index on the rows it changes: the noise-corrected Brier skill
+over a uniform guess within each survey, averaged over the five surveys. It is compared with the
+same model's original answers on the same rows. For the no-description version, I also score the
+average-answer index, as in @sec-scoring, on both sets of answers. The intervals resample questions
+within each survey, with every row of a question together. Every version uses the same draw, so
+the changes are paired.
+
+The original answers and the changed ones come from separate runs, so a change also includes
+run-to-run variation, which the intervals leave out. On the first post's 2,500-question sample,
+that variation has a standard deviation under 0.4 index points for every decision model. If it
+grows with the square root of the number of rows, it would be under 1 point on the 852 attribute
+rows. Every change in @tbl-ablation except Decider's with no description is at least 12 points.
+
+## Code and data
+
+The code for every number and figure in this post, the scored results, and the run settings
+(model versions, dates, and request settings) are at [github.com/jrnold/decision-simbench](https://github.com/jrnold/decision-simbench).
+
+## Intervals
+
+The intervals resample each survey's questions with replacement, 1,000 times, with every group a
+question was asked of moving together, as in the first post's question bootstrap
+([Intervals](simbench-response-distributions.html#sec-intervals)). Every model is scored on the same draw, so
+differences between models are paired. The intervals cover question sampling only, not
+run-to-run variation in the models' answers, which the first post finds is small.

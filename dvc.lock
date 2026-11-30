@@ -1,0 +1,3698 @@
+schema: '2.0'
+stages:
+  runtime-lock:
+    cmd: uv export --no-dev --frozen --no-header --no-emit-project -o 
+      requirements.lock
+    deps:
+    - path: uv.lock
+      hash: md5
+      md5: 3f542214d293db5f24f2fccc060bff14
+      size: 1041378
+    outs:
+    - path: requirements.lock
+      hash: md5
+      md5: 34d1cbc523e7c052073a1079bceefbf2
+      size: 135242
+  build:
+    cmd: uv run --frozen python -m simbench_di build
+    deps:
+    - path: data/raw/simbench
+      hash: md5
+      md5: a39b05d513714837530bfd11938e754d.dir
+      size: 8787549
+      nfiles: 2
+    - path: requirements.lock
+      hash: md5
+      md5: 34d1cbc523e7c052073a1079bceefbf2
+      size: 135242
+    - path: src/simbench_di
+      hash: md5
+      md5: ad1cd66c5f7255ef1a3e1d17bfe407b8.dir
+      size: 56637
+      nfiles: 12
+    outs:
+    - path: data/processed/suite
+      hash: md5
+      md5: 75adb9653971fafb7e2cc51c8c4366db.dir
+      size: 2198592
+      nfiles: 3
+  sample:
+    cmd: uv run --frozen python -m simbench_di sample --n 2500 --out 
+      data/processed/sample-2500.jsonl.gz
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/sample.py
+      hash: md5
+      md5: 28e95e06eddf777df9ae21194ab26726
+      size: 1373
+    outs:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+  batch-claude@claude-haiku-5-5:
+    cmd: uv run --frozen --env-file .env python -m simbench_di batch-claude 
+      --model claude-haiku-5-5 --effort low --max-tokens 4096 --rows 
+      data/processed/sample-2500.jsonl.gz --out data/runs/batch/claude-haiku-5-5
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/claude.py
+      hash: md5
+      md5: 0bbec280ef35b5de663a1f8d690d82fa
+      size: 4659
+    - path: src/simbench_di/claude_batch.py
+      hash: md5
+      md5: d3a267aef1c218c55eea513af064a251
+      size: 7588
+    outs:
+    - path: data/runs/batch/claude-haiku-5-5
+      hash: md5
+      md5: 892f0abf014b651cfb3d5d0a0f758930.dir
+      size: 4636931
+      nfiles: 4
+  batch-claude@claude-sonnet-5-5:
+    cmd: uv run --frozen --env-file .env python -m simbench_di batch-claude 
+      --model claude-sonnet-5-5 --effort low --max-tokens 4096 --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/runs/batch/claude-sonnet-5-5
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/claude.py
+      hash: md5
+      md5: 0bbec280ef35b5de663a1f8d690d82fa
+      size: 4659
+    - path: src/simbench_di/claude_batch.py
+      hash: md5
+      md5: d3a267aef1c218c55eea513af064a251
+      size: 7588
+    outs:
+    - path: data/runs/batch/claude-sonnet-5-5
+      hash: md5
+      md5: 48e5b9adc68b409903f6d12f643ccf12.dir
+      size: 4641629
+      nfiles: 4
+  score@claude-sonnet-5-5-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/batch/claude-sonnet-5-5/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/claude-sonnet-5-5-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/batch/claude-sonnet-5-5
+      hash: md5
+      md5: 48e5b9adc68b409903f6d12f643ccf12.dir
+      size: 4641629
+      nfiles: 4
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/claude-sonnet-5-5-sample
+      hash: md5
+      md5: d56553a3e1573960cf2a2d23ecb84964.dir
+      size: 145512
+      nfiles: 2
+  score@claude-haiku-5-5-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/batch/claude-haiku-5-5/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/claude-haiku-5-5-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/batch/claude-haiku-5-5
+      hash: md5
+      md5: 892f0abf014b651cfb3d5d0a0f758930.dir
+      size: 4636931
+      nfiles: 4
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/claude-haiku-5-5-sample
+      hash: md5
+      md5: 4e2cda26e80492eb0fc3ca057691758a.dir
+      size: 145466
+      nfiles: 2
+  batch-claude@claude-haiku-5-5-suite:
+    cmd: uv run --frozen --env-file .env python -m simbench_di batch-claude 
+      --model claude-haiku-5-5 --effort low --max-tokens 4096 --rows 
+      data/processed/suite/rows.jsonl.gz --out 
+      data/runs/batch/claude-haiku-5-5-suite
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/claude.py
+      hash: md5
+      md5: 0bbec280ef35b5de663a1f8d690d82fa
+      size: 4659
+    - path: src/simbench_di/claude_batch.py
+      hash: md5
+      md5: d3a267aef1c218c55eea513af064a251
+      size: 7588
+    outs:
+    - path: data/runs/batch/claude-haiku-5-5-suite
+      hash: md5
+      md5: f962a43c64f5ef88bd2700030235af09.dir
+      size: 24398308
+      nfiles: 4
+  score@claude-haiku-5-5-suite-full:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/batch/claude-haiku-5-5-suite/results.jsonl --rows 
+      data/processed/suite/rows.jsonl.gz --out 
+      data/processed/scores/claude-haiku-5-5-suite-full
+    deps:
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/batch/claude-haiku-5-5-suite
+      hash: md5
+      md5: f962a43c64f5ef88bd2700030235af09.dir
+      size: 24398308
+      nfiles: 4
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/claude-haiku-5-5-suite-full
+      hash: md5
+      md5: f0e04e051113037597c068ea3485f2ce.dir
+      size: 656534
+      nfiles: 2
+  score@claude-haiku-5-5-suite-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/batch/claude-haiku-5-5-suite/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/claude-haiku-5-5-suite-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/batch/claude-haiku-5-5-suite
+      hash: md5
+      md5: f962a43c64f5ef88bd2700030235af09.dir
+      size: 24398308
+      nfiles: 4
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/claude-haiku-5-5-suite-sample
+      hash: md5
+      md5: a1f0c84a24dfdefb075d84308eaa3232.dir
+      size: 145638
+      nfiles: 2
+  batch-claude@claude-sonnet-5-5-suite:
+    cmd: uv run --frozen --env-file .env python -m simbench_di batch-claude 
+      --model claude-sonnet-5-5 --effort low --max-tokens 4096 --rows 
+      data/processed/suite/rows.jsonl.gz --out 
+      data/runs/batch/claude-sonnet-5-5-suite
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/claude.py
+      hash: md5
+      md5: 0bbec280ef35b5de663a1f8d690d82fa
+      size: 4659
+    - path: src/simbench_di/claude_batch.py
+      hash: md5
+      md5: d3a267aef1c218c55eea513af064a251
+      size: 7588
+    outs:
+    - path: data/runs/batch/claude-sonnet-5-5-suite
+      hash: md5
+      md5: c9a8e7dc4b7b0a2aa348010e8fe2c050.dir
+      size: 24420783
+      nfiles: 4
+  score@claude-sonnet-5-5-suite-full:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/batch/claude-sonnet-5-5-suite/results.jsonl --rows 
+      data/processed/suite/rows.jsonl.gz --out 
+      data/processed/scores/claude-sonnet-5-5-suite-full
+    deps:
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/batch/claude-sonnet-5-5-suite
+      hash: md5
+      md5: c9a8e7dc4b7b0a2aa348010e8fe2c050.dir
+      size: 24420783
+      nfiles: 4
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/claude-sonnet-5-5-suite-full
+      hash: md5
+      md5: 48aa1f64458e04cafb301bcfee479872.dir
+      size: 657298
+      nfiles: 2
+  score@claude-sonnet-5-5-suite-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/batch/claude-sonnet-5-5-suite/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/claude-sonnet-5-5-suite-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/batch/claude-sonnet-5-5-suite
+      hash: md5
+      md5: c9a8e7dc4b7b0a2aa348010e8fe2c050.dir
+      size: 24420783
+      nfiles: 4
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/claude-sonnet-5-5-suite-sample
+      hash: md5
+      md5: 115b88b70a429a3b9f385804f6afe22a.dir
+      size: 145649
+      nfiles: 2
+  run-decision@jev-1.14:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model typesafe/jev-1.14 --out 
+      data/runs/decision/jev-1.14
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: e1384b408547967e5d3b8987681bfe51
+      size: 2256
+    outs:
+    - path: data/runs/decision/jev-1.14
+      hash: md5
+      md5: 87ce3d57dbc8d83712c9a7d9786773ba.dir
+      size: 26940283
+      nfiles: 3
+  score@jev-1.14-full:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision/jev-1.14/results.jsonl --rows 
+      data/processed/suite/rows.jsonl.gz --out 
+      data/processed/scores/jev-1.14-full
+    deps:
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/decision/jev-1.14
+      hash: md5
+      md5: 87ce3d57dbc8d83712c9a7d9786773ba.dir
+      size: 26940283
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/jev-1.14-full
+      hash: md5
+      md5: b76ee3ca5bb719ffbb75da9ec44a6ac8.dir
+      size: 766883
+      nfiles: 2
+  score@jev-1.14-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision/jev-1.14/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/jev-1.14-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/decision/jev-1.14
+      hash: md5
+      md5: 87ce3d57dbc8d83712c9a7d9786773ba.dir
+      size: 26940283
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/jev-1.14-sample
+      hash: md5
+      md5: 94ce43c5b7796e152b7b96d5b5cb19c8.dir
+      size: 165803
+      nfiles: 2
+  run-decision-share@jev-1.14:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model typesafe/jev-1.14 --option task=share --out 
+      data/runs/decision-share/jev-1.14
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 0e9e504565c684e994d1bfa8f5d46253
+      size: 3537
+    outs:
+    - path: data/runs/decision-share/jev-1.14
+      hash: md5
+      md5: c87e992eee25f8c7cb19aca4499ad30c.dir
+      size: 26957223
+      nfiles: 3
+  score@jev-1.14-share-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision-share/jev-1.14/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/jev-1.14-share-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/decision-share/jev-1.14
+      hash: md5
+      md5: c87e992eee25f8c7cb19aca4499ad30c.dir
+      size: 26957223
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/jev-1.14-share-sample
+      hash: md5
+      md5: 2d464c5ffb5b4a281ac1d67fbaa579db.dir
+      size: 165816
+      nfiles: 2
+  score@jev-1.14-share-full:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision-share/jev-1.14/results.jsonl --rows 
+      data/processed/suite/rows.jsonl.gz --out 
+      data/processed/scores/jev-1.14-share-full
+    deps:
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/decision-share/jev-1.14
+      hash: md5
+      md5: c87e992eee25f8c7cb19aca4499ad30c.dir
+      size: 26957223
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/jev-1.14-share-full
+      hash: md5
+      md5: ebb5fa1a701301c845290a71d64e986e.dir
+      size: 769811
+      nfiles: 2
+  run-decision@clef:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model cloudflare/clef --out data/runs/decision/clef
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 0e9e504565c684e994d1bfa8f5d46253
+      size: 3537
+    outs:
+    - path: data/runs/decision/clef
+      hash: md5
+      md5: 031a108856ae797f96e7dc14749679b4.dir
+      size: 26915331
+      nfiles: 3
+  score@clef-full:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision/clef/results.jsonl --rows 
+      data/processed/suite/rows.jsonl.gz --out data/processed/scores/clef-full
+    deps:
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/decision/clef
+      hash: md5
+      md5: 031a108856ae797f96e7dc14749679b4.dir
+      size: 26915331
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/clef-full
+      hash: md5
+      md5: 77bb4ae67e2814c1a1c5df9c1bd47836.dir
+      size: 789219
+      nfiles: 2
+  score@clef-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision/clef/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/clef-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/decision/clef
+      hash: md5
+      md5: 031a108856ae797f96e7dc14749679b4.dir
+      size: 26915331
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/clef-sample
+      hash: md5
+      md5: f56854e20feb2219a3fe280b55fe15cd.dir
+      size: 168799
+      nfiles: 2
+  run-decision@gpt-6-luna-decisions:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model openai/gpt-6-luna-decisions --out 
+      data/runs/decision/gpt-6-luna-decisions
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/decision/gpt-6-luna-decisions
+      hash: md5
+      md5: 69d4d145adc466d5c5fc5c0bea84f952.dir
+      size: 27745709
+      nfiles: 3
+  score@gpt-6-luna-decisions-full:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision/gpt-6-luna-decisions/results.jsonl --rows 
+      data/processed/suite/rows.jsonl.gz --out 
+      data/processed/scores/gpt-6-luna-decisions-full
+    deps:
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/decision/gpt-6-luna-decisions
+      hash: md5
+      md5: 69d4d145adc466d5c5fc5c0bea84f952.dir
+      size: 27745709
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/gpt-6-luna-decisions-full
+      hash: md5
+      md5: 5eea74a89eaa018cdf9595507baa32fb.dir
+      size: 757922
+      nfiles: 2
+  score@gpt-6-luna-decisions-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision/gpt-6-luna-decisions/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/gpt-6-luna-decisions-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/decision/gpt-6-luna-decisions
+      hash: md5
+      md5: 69d4d145adc466d5c5fc5c0bea84f952.dir
+      size: 27745709
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/gpt-6-luna-decisions-sample
+      hash: md5
+      md5: 2c467d9a70d9f6c8231ef9d8c2d975ba.dir
+      size: 165349
+      nfiles: 2
+  scores-table:
+    cmd: uv run --frozen python scripts/scores_table.py data/processed/scores 
+      data/processed/ceiling/ceiling.json results
+    deps:
+    - path: data/processed/ceiling/ceiling.json
+      hash: md5
+      md5: 0e68fac6068b2b0bfc03d14ad462021e
+      size: 7223
+    - path: data/processed/scores
+      hash: md5
+      md5: 42cef7a41e8a0da70908d27a0610f443.dir
+      size: 17303829
+      nfiles: 109
+    - path: scripts/scores_table.py
+      hash: md5
+      md5: 034f693006642d2df16db7e8060c2440
+      size: 4127
+    params:
+      params.yaml:
+        scores:
+          jev-1.14-full:
+            run: decision/jev-1.14
+            rows: suite/rows.jsonl.gz
+          jev-1.14-sample:
+            run: decision/jev-1.14
+            rows: sample-2500.jsonl.gz
+          clef-full:
+            run: decision/clef
+            rows: suite/rows.jsonl.gz
+          clef-sample:
+            run: decision/clef
+            rows: sample-2500.jsonl.gz
+          gpt-6-luna-decisions-full:
+            run: decision/gpt-6-luna-decisions
+            rows: suite/rows.jsonl.gz
+          gpt-6-luna-decisions-sample:
+            run: decision/gpt-6-luna-decisions
+            rows: sample-2500.jsonl.gz
+          claude-haiku-5-5-sample:
+            run: batch/claude-haiku-5-5
+            rows: sample-2500.jsonl.gz
+          claude-sonnet-5-5-sample:
+            run: batch/claude-sonnet-5-5
+            rows: sample-2500.jsonl.gz
+          claude-haiku-5-5-suite-full:
+            run: batch/claude-haiku-5-5-suite
+            rows: suite/rows.jsonl.gz
+          claude-haiku-5-5-suite-sample:
+            run: batch/claude-haiku-5-5-suite
+            rows: sample-2500.jsonl.gz
+          claude-sonnet-5-5-suite-full:
+            run: batch/claude-sonnet-5-5-suite
+            rows: suite/rows.jsonl.gz
+          claude-sonnet-5-5-suite-sample:
+            run: batch/claude-sonnet-5-5-suite
+            rows: sample-2500.jsonl.gz
+          jev-1.14-share-full:
+            run: decision-share/jev-1.14
+            rows: suite/rows.jsonl.gz
+          jev-1.14-share-sample:
+            run: decision-share/jev-1.14
+            rows: sample-2500.jsonl.gz
+          clef-share-full:
+            run: decision-share/clef
+            rows: suite/rows.jsonl.gz
+          clef-share-sample:
+            run: decision-share/clef
+            rows: sample-2500.jsonl.gz
+          decider-v1.2-full:
+            run: decision/decider-v1.2
+            rows: suite/rows.jsonl.gz
+          decider-v1.2-sample:
+            run: decision/decider-v1.2
+            rows: sample-2500.jsonl.gz
+          decider-flash-v1.2-full:
+            run: decision/decider-flash-v1.2
+            rows: suite/rows.jsonl.gz
+          decider-flash-v1.2-sample:
+            run: decision/decider-flash-v1.2
+            rows: sample-2500.jsonl.gz
+          drex-v2.0-full:
+            run: decision/drex-v2.0
+            rows: suite/rows.jsonl.gz
+          drex-v2.0-sample:
+            run: decision/drex-v2.0
+            rows: sample-2500.jsonl.gz
+          decider-v1.2-share-full:
+            run: decision-share/decider-v1.2
+            rows: suite/rows.jsonl.gz
+          decider-v1.2-share-sample:
+            run: decision-share/decider-v1.2
+            rows: sample-2500.jsonl.gz
+          decider-flash-v1.2-share-full:
+            run: decision-share/decider-flash-v1.2
+            rows: suite/rows.jsonl.gz
+          decider-flash-v1.2-share-sample:
+            run: decision-share/decider-flash-v1.2
+            rows: sample-2500.jsonl.gz
+          drex-v2.0-share-full:
+            run: decision-share/drex-v2.0
+            rows: suite/rows.jsonl.gz
+          drex-v2.0-share-sample:
+            run: decision-share/drex-v2.0
+            rows: sample-2500.jsonl.gz
+          gpt-6-luna-decisions-share-full:
+            run: decision-share/gpt-6-luna-decisions
+            rows: suite/rows.jsonl.gz
+          gpt-6-luna-decisions-share-sample:
+            run: decision-share/gpt-6-luna-decisions
+            rows: sample-2500.jsonl.gz
+          jev-1.14-r2-sample:
+            run: repeat/jev-1.14-r2
+            rows: sample-2500.jsonl.gz
+          jev-1.14-r3-sample:
+            run: repeat/jev-1.14-r3
+            rows: sample-2500.jsonl.gz
+          jev-1.14-share-r2-sample:
+            run: repeat/jev-1.14-share-r2
+            rows: sample-2500.jsonl.gz
+          jev-1.14-share-r3-sample:
+            run: repeat/jev-1.14-share-r3
+            rows: sample-2500.jsonl.gz
+          clef-r2-sample:
+            run: repeat/clef-r2
+            rows: sample-2500.jsonl.gz
+          clef-r3-sample:
+            run: repeat/clef-r3
+            rows: sample-2500.jsonl.gz
+          clef-share-r2-sample:
+            run: repeat/clef-share-r2
+            rows: sample-2500.jsonl.gz
+          clef-share-r3-sample:
+            run: repeat/clef-share-r3
+            rows: sample-2500.jsonl.gz
+          gpt-6-luna-decisions-r2-sample:
+            run: repeat/gpt-6-luna-decisions-r2
+            rows: sample-2500.jsonl.gz
+          gpt-6-luna-decisions-r3-sample:
+            run: repeat/gpt-6-luna-decisions-r3
+            rows: sample-2500.jsonl.gz
+          gpt-6-luna-decisions-share-r2-sample:
+            run: repeat/gpt-6-luna-decisions-share-r2
+            rows: sample-2500.jsonl.gz
+          gpt-6-luna-decisions-share-r3-sample:
+            run: repeat/gpt-6-luna-decisions-share-r3
+            rows: sample-2500.jsonl.gz
+          decider-v1.2-r2-sample:
+            run: repeat/decider-v1.2-r2
+            rows: sample-2500.jsonl.gz
+          decider-v1.2-r3-sample:
+            run: repeat/decider-v1.2-r3
+            rows: sample-2500.jsonl.gz
+          decider-v1.2-share-r2-sample:
+            run: repeat/decider-v1.2-share-r2
+            rows: sample-2500.jsonl.gz
+          decider-v1.2-share-r3-sample:
+            run: repeat/decider-v1.2-share-r3
+            rows: sample-2500.jsonl.gz
+          decider-flash-v1.2-r2-sample:
+            run: repeat/decider-flash-v1.2-r2
+            rows: sample-2500.jsonl.gz
+          decider-flash-v1.2-r3-sample:
+            run: repeat/decider-flash-v1.2-r3
+            rows: sample-2500.jsonl.gz
+          decider-flash-v1.2-share-r2-sample:
+            run: repeat/decider-flash-v1.2-share-r2
+            rows: sample-2500.jsonl.gz
+          decider-flash-v1.2-share-r3-sample:
+            run: repeat/decider-flash-v1.2-share-r3
+            rows: sample-2500.jsonl.gz
+          drex-v2.0-r2-sample:
+            run: repeat/drex-v2.0-r2
+            rows: sample-2500.jsonl.gz
+          drex-v2.0-r3-sample:
+            run: repeat/drex-v2.0-r3
+            rows: sample-2500.jsonl.gz
+          drex-v2.0-share-r2-sample:
+            run: repeat/drex-v2.0-share-r2
+            rows: sample-2500.jsonl.gz
+          drex-v2.0-share-r3-sample:
+            run: repeat/drex-v2.0-share-r3
+            rows: sample-2500.jsonl.gz
+    outs:
+    - path: results/benchmarks.csv
+      hash: md5
+      md5: 695ed2eae3cbdd23c2d3316a5d691536
+      size: 124509
+    - path: results/scores.csv
+      hash: md5
+      md5: a3e435095d02f963dadae26a429a11fc
+      size: 7662
+  ceiling:
+    cmd: uv run --frozen --group post python scripts/ceiling.py 
+      data/processed/suite/rows.jsonl.gz data/processed/ceiling
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: scripts/ceiling.py
+      hash: md5
+      md5: 9c002840075df9f7a859a068bfd6b3e9
+      size: 3614
+    outs:
+    - path: data/processed/ceiling
+      hash: md5
+      md5: 771c4949e63071df1b7c34d5ecd00eb2.dir
+      size: 7223
+      nfiles: 1
+  run-decision@decider-flash-v1.2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model perplexity/pplx-decider-flash-v1.2 --out 
+      data/runs/decision/decider-flash-v1.2
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/decision/decider-flash-v1.2
+      hash: md5
+      md5: ef4498ba904e2b05afcb4975e3f3b9f2.dir
+      size: 29403263
+      nfiles: 3
+  score@decider-flash-v1.2-full:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision/decider-flash-v1.2/results.jsonl --rows 
+      data/processed/suite/rows.jsonl.gz --out 
+      data/processed/scores/decider-flash-v1.2-full
+    deps:
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/decision/decider-flash-v1.2
+      hash: md5
+      md5: ef4498ba904e2b05afcb4975e3f3b9f2.dir
+      size: 29403263
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/decider-flash-v1.2-full
+      hash: md5
+      md5: 71087ca3dbd53bc2ef7831d646c317de.dir
+      size: 786541
+      nfiles: 2
+  score@decider-flash-v1.2-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision/decider-flash-v1.2/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/decider-flash-v1.2-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/decision/decider-flash-v1.2
+      hash: md5
+      md5: ef4498ba904e2b05afcb4975e3f3b9f2.dir
+      size: 29403263
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/decider-flash-v1.2-sample
+      hash: md5
+      md5: d6345524afab33dce2a1af3c99207e19.dir
+      size: 168300
+      nfiles: 2
+  run-decision@decider-v1.2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model perplexity/pplx-decider-v1.2 --out 
+      data/runs/decision/decider-v1.2
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/decision/decider-v1.2
+      hash: md5
+      md5: e60e5188ba947004a4447206066ee0bc.dir
+      size: 29219703
+      nfiles: 3
+  score@decider-v1.2-full:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision/decider-v1.2/results.jsonl --rows 
+      data/processed/suite/rows.jsonl.gz --out 
+      data/processed/scores/decider-v1.2-full
+    deps:
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/decision/decider-v1.2
+      hash: md5
+      md5: e60e5188ba947004a4447206066ee0bc.dir
+      size: 29219703
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/decider-v1.2-full
+      hash: md5
+      md5: 2d9802888481f69b07ebff9482efe9f3.dir
+      size: 787575
+      nfiles: 2
+  score@decider-v1.2-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision/decider-v1.2/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/decider-v1.2-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/decision/decider-v1.2
+      hash: md5
+      md5: e60e5188ba947004a4447206066ee0bc.dir
+      size: 29219703
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/decider-v1.2-sample
+      hash: md5
+      md5: ef93cbb0b55ae9bc3f0ecb16078eff34.dir
+      size: 168426
+      nfiles: 2
+  run-decision@drex-v2.0:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model nace-ai/drex-v2.0 --out 
+      data/runs/decision/drex-v2.0
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/decision/drex-v2.0
+      hash: md5
+      md5: 204b21c0a4811bb9d54d060ef832136c.dir
+      size: 27120665
+      nfiles: 3
+  score@drex-v2.0-full:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision/drex-v2.0/results.jsonl --rows 
+      data/processed/suite/rows.jsonl.gz --out 
+      data/processed/scores/drex-v2.0-full
+    deps:
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/decision/drex-v2.0
+      hash: md5
+      md5: 204b21c0a4811bb9d54d060ef832136c.dir
+      size: 27120665
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/drex-v2.0-full
+      hash: md5
+      md5: a082d6a474caef74a54abf8c42644e1a.dir
+      size: 788832
+      nfiles: 2
+  score@drex-v2.0-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision/drex-v2.0/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/drex-v2.0-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/decision/drex-v2.0
+      hash: md5
+      md5: 204b21c0a4811bb9d54d060ef832136c.dir
+      size: 27120665
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/drex-v2.0-sample
+      hash: md5
+      md5: be6d46b91cd3a8fecd4e05f4189278ce.dir
+      size: 168726
+      nfiles: 2
+  run-decision-share@clef:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model cloudflare/clef --option task=share --out 
+      data/runs/decision-share/clef
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/decision-share/clef
+      hash: md5
+      md5: 4d94b7533946cad658500fca48c4154d.dir
+      size: 26920098
+      nfiles: 3
+  score@clef-share-full:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision-share/clef/results.jsonl --rows 
+      data/processed/suite/rows.jsonl.gz --out 
+      data/processed/scores/clef-share-full
+    deps:
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/decision-share/clef
+      hash: md5
+      md5: 4d94b7533946cad658500fca48c4154d.dir
+      size: 26920098
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/clef-share-full
+      hash: md5
+      md5: 09dbcc69fcffef8694bee7c6fd1b0606.dir
+      size: 789467
+      nfiles: 2
+  score@clef-share-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision-share/clef/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/clef-share-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/decision-share/clef
+      hash: md5
+      md5: 4d94b7533946cad658500fca48c4154d.dir
+      size: 26920098
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/clef-share-sample
+      hash: md5
+      md5: 8a81d2a7df90f78040591b1008ff8fe6.dir
+      size: 168736
+      nfiles: 2
+  post-stats:
+    cmd: uv run --frozen --group post python scripts/post_stats.py 
+      data/processed/scores data/runs data/processed/suite/rows.jsonl.gz results
+    deps:
+    - path: data/processed/scores
+      hash: md5
+      md5: 42cef7a41e8a0da70908d27a0610f443.dir
+      size: 17303829
+      nfiles: 109
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/batch/claude-haiku-5-5-suite
+      hash: md5
+      md5: f962a43c64f5ef88bd2700030235af09.dir
+      size: 24398308
+      nfiles: 4
+    - path: data/runs/batch/claude-sonnet-5-5-suite
+      hash: md5
+      md5: c9a8e7dc4b7b0a2aa348010e8fe2c050.dir
+      size: 24420783
+      nfiles: 4
+    - path: data/runs/decision-share/clef
+      hash: md5
+      md5: 4d94b7533946cad658500fca48c4154d.dir
+      size: 26920098
+      nfiles: 3
+    - path: data/runs/decision-share/decider-flash-v1.2
+      hash: md5
+      md5: 2ed0a4ae8d309b4e4b00a72cd5dd7e12.dir
+      size: 29395378
+      nfiles: 3
+    - path: data/runs/decision-share/decider-v1.2
+      hash: md5
+      md5: c4557588cd9ed15de182602e34cdff7d.dir
+      size: 29213318
+      nfiles: 3
+    - path: data/runs/decision-share/drex-v2.0
+      hash: md5
+      md5: 45ca397ce9b9a474b2add2830af32bec.dir
+      size: 27131212
+      nfiles: 3
+    - path: data/runs/decision-share/gpt-6-luna-decisions
+      hash: md5
+      md5: e723d2afd71ce9a56e00e276320d2cd1.dir
+      size: 26955228
+      nfiles: 3
+    - path: data/runs/decision-share/jev-1.14
+      hash: md5
+      md5: c87e992eee25f8c7cb19aca4499ad30c.dir
+      size: 26957223
+      nfiles: 3
+    - path: data/runs/decision/clef
+      hash: md5
+      md5: 031a108856ae797f96e7dc14749679b4.dir
+      size: 26915331
+      nfiles: 3
+    - path: data/runs/decision/decider-flash-v1.2
+      hash: md5
+      md5: ef4498ba904e2b05afcb4975e3f3b9f2.dir
+      size: 29403263
+      nfiles: 3
+    - path: data/runs/decision/decider-v1.2
+      hash: md5
+      md5: e60e5188ba947004a4447206066ee0bc.dir
+      size: 29219703
+      nfiles: 3
+    - path: data/runs/decision/drex-v2.0
+      hash: md5
+      md5: 204b21c0a4811bb9d54d060ef832136c.dir
+      size: 27120665
+      nfiles: 3
+    - path: data/runs/decision/gpt-6-luna-decisions
+      hash: md5
+      md5: 69d4d145adc466d5c5fc5c0bea84f952.dir
+      size: 27745709
+      nfiles: 3
+    - path: data/runs/decision/jev-1.14
+      hash: md5
+      md5: 87ce3d57dbc8d83712c9a7d9786773ba.dir
+      size: 26940283
+      nfiles: 3
+    - path: scripts/post_stats.py
+      hash: md5
+      md5: e8bc440e34e833c53f40a28641e02f7f
+      size: 6979
+    outs:
+    - path: results/bootstrap.csv
+      hash: md5
+      md5: cf3c1cf9e1b6f8ae58605f611baafe04
+      size: 3558
+    - path: results/peakedness.csv
+      hash: md5
+      md5: 0b6ffecf9ee79e495139eab030fa6c6c
+      size: 664
+  run-decision-share@decider-flash-v1.2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model perplexity/pplx-decider-flash-v1.2 --option 
+      task=share --out data/runs/decision-share/decider-flash-v1.2
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/decision-share/decider-flash-v1.2
+      hash: md5
+      md5: 2ed0a4ae8d309b4e4b00a72cd5dd7e12.dir
+      size: 29395378
+      nfiles: 3
+  score@decider-flash-v1.2-share-full:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision-share/decider-flash-v1.2/results.jsonl --rows 
+      data/processed/suite/rows.jsonl.gz --out 
+      data/processed/scores/decider-flash-v1.2-share-full
+    deps:
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/decision-share/decider-flash-v1.2
+      hash: md5
+      md5: 2ed0a4ae8d309b4e4b00a72cd5dd7e12.dir
+      size: 29395378
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/decider-flash-v1.2-share-full
+      hash: md5
+      md5: 95410cec421cc93a27a7ce4e62d872c4.dir
+      size: 786585
+      nfiles: 2
+  score@decider-flash-v1.2-share-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision-share/decider-flash-v1.2/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/decider-flash-v1.2-share-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/decision-share/decider-flash-v1.2
+      hash: md5
+      md5: 2ed0a4ae8d309b4e4b00a72cd5dd7e12.dir
+      size: 29395378
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/decider-flash-v1.2-share-sample
+      hash: md5
+      md5: c762775325f6d6c3160e3bae7221b973.dir
+      size: 168118
+      nfiles: 2
+  run-decision-share@decider-v1.2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model perplexity/pplx-decider-v1.2 --option 
+      task=share --out data/runs/decision-share/decider-v1.2
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/decision-share/decider-v1.2
+      hash: md5
+      md5: c4557588cd9ed15de182602e34cdff7d.dir
+      size: 29213318
+      nfiles: 3
+  score@decider-v1.2-share-full:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision-share/decider-v1.2/results.jsonl --rows 
+      data/processed/suite/rows.jsonl.gz --out 
+      data/processed/scores/decider-v1.2-share-full
+    deps:
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/decision-share/decider-v1.2
+      hash: md5
+      md5: c4557588cd9ed15de182602e34cdff7d.dir
+      size: 29213318
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/decider-v1.2-share-full
+      hash: md5
+      md5: 237e44369c0c86d7ec2c5c221afedd33.dir
+      size: 787835
+      nfiles: 2
+  score@decider-v1.2-share-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision-share/decider-v1.2/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/decider-v1.2-share-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/decision-share/decider-v1.2
+      hash: md5
+      md5: c4557588cd9ed15de182602e34cdff7d.dir
+      size: 29213318
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/decider-v1.2-share-sample
+      hash: md5
+      md5: 671853ed7e4aa607da82cd03524a921a.dir
+      size: 168056
+      nfiles: 2
+  run-decision-share@drex-v2.0:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model nace-ai/drex-v2.0 --option task=share --out 
+      data/runs/decision-share/drex-v2.0
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/decision-share/drex-v2.0
+      hash: md5
+      md5: 45ca397ce9b9a474b2add2830af32bec.dir
+      size: 27131212
+      nfiles: 3
+  score@drex-v2.0-share-full:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision-share/drex-v2.0/results.jsonl --rows 
+      data/processed/suite/rows.jsonl.gz --out 
+      data/processed/scores/drex-v2.0-share-full
+    deps:
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/decision-share/drex-v2.0
+      hash: md5
+      md5: 45ca397ce9b9a474b2add2830af32bec.dir
+      size: 27131212
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/drex-v2.0-share-full
+      hash: md5
+      md5: 6024d736b2536e3dd62e621034fcd233.dir
+      size: 788186
+      nfiles: 2
+  score@drex-v2.0-share-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision-share/drex-v2.0/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/drex-v2.0-share-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/decision-share/drex-v2.0
+      hash: md5
+      md5: 45ca397ce9b9a474b2add2830af32bec.dir
+      size: 27131212
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/drex-v2.0-share-sample
+      hash: md5
+      md5: fcf592a8213faac8ed5cb443e5f94265.dir
+      size: 168671
+      nfiles: 2
+  run-decision-share@gpt-6-luna-decisions:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model openai/gpt-6-luna-decisions --option 
+      task=share --out data/runs/decision-share/gpt-6-luna-decisions
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/decision-share/gpt-6-luna-decisions
+      hash: md5
+      md5: e723d2afd71ce9a56e00e276320d2cd1.dir
+      size: 26955228
+      nfiles: 3
+  score@gpt-6-luna-decisions-share-full:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision-share/gpt-6-luna-decisions/results.jsonl --rows 
+      data/processed/suite/rows.jsonl.gz --out 
+      data/processed/scores/gpt-6-luna-decisions-share-full
+    deps:
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/decision-share/gpt-6-luna-decisions
+      hash: md5
+      md5: e723d2afd71ce9a56e00e276320d2cd1.dir
+      size: 26955228
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/gpt-6-luna-decisions-share-full
+      hash: md5
+      md5: cd50ae4fb982554668fb607e2cb2149f.dir
+      size: 772893
+      nfiles: 2
+  score@gpt-6-luna-decisions-share-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/decision-share/gpt-6-luna-decisions/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/gpt-6-luna-decisions-share-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/decision-share/gpt-6-luna-decisions
+      hash: md5
+      md5: e723d2afd71ce9a56e00e276320d2cd1.dir
+      size: 26955228
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/gpt-6-luna-decisions-share-sample
+      hash: md5
+      md5: 8e4ac9ffd21a4504c72b8c0afffebb4a.dir
+      size: 166885
+      nfiles: 2
+  run-repeat@jev-1.14-r2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model typesafe/jev-1.14 --option task=null --rows 
+      data/processed/sample-2500.jsonl.gz --out data/runs/repeat/jev-1.14-r2
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/jev-1.14-r2
+      hash: md5
+      md5: 6caf63b7e5cd539f4d9cb6fbaae4b14f.dir
+      size: 5101834
+      nfiles: 3
+  run-repeat@jev-1.14-r3:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model typesafe/jev-1.14 --option task=null --rows 
+      data/processed/sample-2500.jsonl.gz --out data/runs/repeat/jev-1.14-r3
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/jev-1.14-r3
+      hash: md5
+      md5: dc33b21fd11f8e568b8c3ccee81f1c42.dir
+      size: 5101598
+      nfiles: 3
+  run-repeat@jev-1.14-share-r2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model typesafe/jev-1.14 --option task=share --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/runs/repeat/jev-1.14-share-r2
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/jev-1.14-share-r2
+      hash: md5
+      md5: 930a440c8b26bf8ec0696eb10697696a.dir
+      size: 5104791
+      nfiles: 3
+  run-repeat@jev-1.14-share-r3:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model typesafe/jev-1.14 --option task=share --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/runs/repeat/jev-1.14-share-r3
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/jev-1.14-share-r3
+      hash: md5
+      md5: 1561bc33499b32c1dc5c05924032182b.dir
+      size: 5104935
+      nfiles: 3
+  run-repeat@clef-r2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model cloudflare/clef --option task=null --rows 
+      data/processed/sample-2500.jsonl.gz --out data/runs/repeat/clef-r2
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/clef-r2
+      hash: md5
+      md5: 13b2c461cec5d51d4ac91fe41f332005.dir
+      size: 5104115
+      nfiles: 3
+  run-repeat@clef-r3:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model cloudflare/clef --option task=null --rows 
+      data/processed/sample-2500.jsonl.gz --out data/runs/repeat/clef-r3
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/clef-r3
+      hash: md5
+      md5: 5803b32f3fe38369fb4e2934b5d63a68.dir
+      size: 5102932
+      nfiles: 3
+  run-repeat@clef-share-r2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model cloudflare/clef --option task=share --rows 
+      data/processed/sample-2500.jsonl.gz --out data/runs/repeat/clef-share-r2
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/clef-share-r2
+      hash: md5
+      md5: c485640eb6682d0a36bf45d03998cf43.dir
+      size: 5103990
+      nfiles: 3
+  run-repeat@clef-share-r3:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model cloudflare/clef --option task=share --rows 
+      data/processed/sample-2500.jsonl.gz --out data/runs/repeat/clef-share-r3
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/clef-share-r3
+      hash: md5
+      md5: 10bc88b31eab675a0501fa98d3721af2.dir
+      size: 5102020
+      nfiles: 3
+  run-repeat@gpt-6-luna-decisions-r2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model openai/gpt-6-luna-decisions --option 
+      task=null --rows data/processed/sample-2500.jsonl.gz --out 
+      data/runs/repeat/gpt-6-luna-decisions-r2
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/gpt-6-luna-decisions-r2
+      hash: md5
+      md5: 9729cb84f44b92d63f85017066be0de9.dir
+      size: 5066387
+      nfiles: 3
+  run-repeat@gpt-6-luna-decisions-r3:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model openai/gpt-6-luna-decisions --option 
+      task=null --rows data/processed/sample-2500.jsonl.gz --out 
+      data/runs/repeat/gpt-6-luna-decisions-r3
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/gpt-6-luna-decisions-r3
+      hash: md5
+      md5: 3a07577c90e8afbfccfc58581ccc3d23.dir
+      size: 5066358
+      nfiles: 3
+  run-repeat@gpt-6-luna-decisions-share-r2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model openai/gpt-6-luna-decisions --option 
+      task=share --rows data/processed/sample-2500.jsonl.gz --out 
+      data/runs/repeat/gpt-6-luna-decisions-share-r2
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/gpt-6-luna-decisions-share-r2
+      hash: md5
+      md5: f22e0d9b088d9ec89a8557ae87382af3.dir
+      size: 5103789
+      nfiles: 3
+  run-repeat@gpt-6-luna-decisions-share-r3:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model openai/gpt-6-luna-decisions --option 
+      task=share --rows data/processed/sample-2500.jsonl.gz --out 
+      data/runs/repeat/gpt-6-luna-decisions-share-r3
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/gpt-6-luna-decisions-share-r3
+      hash: md5
+      md5: 230653d3895c3692ef5891dd9d879241.dir
+      size: 5103641
+      nfiles: 3
+  run-repeat@decider-v1.2-r2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model perplexity/pplx-decider-v1.2 --option 
+      task=null --rows data/processed/sample-2500.jsonl.gz --out 
+      data/runs/repeat/decider-v1.2-r2
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/decider-v1.2-r2
+      hash: md5
+      md5: 6c9db91538ea98946eef732fdc3faa85.dir
+      size: 5544629
+      nfiles: 3
+  run-repeat@decider-v1.2-r3:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model perplexity/pplx-decider-v1.2 --option 
+      task=null --rows data/processed/sample-2500.jsonl.gz --out 
+      data/runs/repeat/decider-v1.2-r3
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/decider-v1.2-r3
+      hash: md5
+      md5: ebe7a04af31326756cf54397134720ec.dir
+      size: 5544623
+      nfiles: 3
+  run-repeat@decider-v1.2-share-r2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model perplexity/pplx-decider-v1.2 --option 
+      task=share --rows data/processed/sample-2500.jsonl.gz --out 
+      data/runs/repeat/decider-v1.2-share-r2
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/decider-v1.2-share-r2
+      hash: md5
+      md5: 9b446958ce4f1f9cb77669d6c2711e52.dir
+      size: 5542419
+      nfiles: 3
+  run-repeat@decider-v1.2-share-r3:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model perplexity/pplx-decider-v1.2 --option 
+      task=share --rows data/processed/sample-2500.jsonl.gz --out 
+      data/runs/repeat/decider-v1.2-share-r3
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/decider-v1.2-share-r3
+      hash: md5
+      md5: 159290a86e49cbf5946665840fa17826.dir
+      size: 5542433
+      nfiles: 3
+  run-repeat@decider-flash-v1.2-r2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model perplexity/pplx-decider-flash-v1.2 --option 
+      task=null --rows data/processed/sample-2500.jsonl.gz --out 
+      data/runs/repeat/decider-flash-v1.2-r2
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/decider-flash-v1.2-r2
+      hash: md5
+      md5: 2a41444523ee91284311abf154578c60.dir
+      size: 5578308
+      nfiles: 3
+  run-repeat@decider-flash-v1.2-r3:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model perplexity/pplx-decider-flash-v1.2 --option 
+      task=null --rows data/processed/sample-2500.jsonl.gz --out 
+      data/runs/repeat/decider-flash-v1.2-r3
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/decider-flash-v1.2-r3
+      hash: md5
+      md5: 31fec2c609bbb33abdaac691e8ba3659.dir
+      size: 5578311
+      nfiles: 3
+  run-repeat@decider-flash-v1.2-share-r2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model perplexity/pplx-decider-flash-v1.2 --option 
+      task=share --rows data/processed/sample-2500.jsonl.gz --out 
+      data/runs/repeat/decider-flash-v1.2-share-r2
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/decider-flash-v1.2-share-r2
+      hash: md5
+      md5: d03c63ccd3a37d952c1885b8bffbac03.dir
+      size: 5576872
+      nfiles: 3
+  run-repeat@decider-flash-v1.2-share-r3:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model perplexity/pplx-decider-flash-v1.2 --option 
+      task=share --rows data/processed/sample-2500.jsonl.gz --out 
+      data/runs/repeat/decider-flash-v1.2-share-r3
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/decider-flash-v1.2-share-r3
+      hash: md5
+      md5: 5c51fafc71a51b4693664dce7b69f233.dir
+      size: 5576797
+      nfiles: 3
+  run-repeat@drex-v2.0-r2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model nace-ai/drex-v2.0 --option task=null --rows 
+      data/processed/sample-2500.jsonl.gz --out data/runs/repeat/drex-v2.0-r2
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/drex-v2.0-r2
+      hash: md5
+      md5: 268efc1ef62130bc27c05a8c4280a94e.dir
+      size: 5140389
+      nfiles: 3
+  run-repeat@drex-v2.0-r3:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model nace-ai/drex-v2.0 --option task=null --rows 
+      data/processed/sample-2500.jsonl.gz --out data/runs/repeat/drex-v2.0-r3
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/drex-v2.0-r3
+      hash: md5
+      md5: 94f48e898b3a144ebeab83ba6104dcc3.dir
+      size: 5140497
+      nfiles: 3
+  run-repeat@drex-v2.0-share-r2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model nace-ai/drex-v2.0 --option task=share --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/runs/repeat/drex-v2.0-share-r2
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/drex-v2.0-share-r2
+      hash: md5
+      md5: 76674d05404cd10daa261171ef3cfd31.dir
+      size: 5141732
+      nfiles: 3
+  run-repeat@drex-v2.0-share-r3:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model nace-ai/drex-v2.0 --option task=share --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/runs/repeat/drex-v2.0-share-r3
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 4d97f771e1e5d8cbc5b34c6ba97b801b
+      size: 3994
+    outs:
+    - path: data/runs/repeat/drex-v2.0-share-r3
+      hash: md5
+      md5: e62b93908ea1eea038570d410d929e72.dir
+      size: 5141653
+      nfiles: 3
+  score@jev-1.14-r2-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/jev-1.14-r2/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/jev-1.14-r2-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/jev-1.14-r2
+      hash: md5
+      md5: 6caf63b7e5cd539f4d9cb6fbaae4b14f.dir
+      size: 5101834
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/jev-1.14-r2-sample
+      hash: md5
+      md5: f86d505fa0315d3f29b657d3a2bfb4e6.dir
+      size: 166006
+      nfiles: 2
+  score@jev-1.14-r3-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/jev-1.14-r3/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/jev-1.14-r3-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/jev-1.14-r3
+      hash: md5
+      md5: dc33b21fd11f8e568b8c3ccee81f1c42.dir
+      size: 5101598
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/jev-1.14-r3-sample
+      hash: md5
+      md5: 6f54b02d998d697534b230e22c5dfeb7.dir
+      size: 165946
+      nfiles: 2
+  score@jev-1.14-share-r2-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/jev-1.14-share-r2/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/jev-1.14-share-r2-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/jev-1.14-share-r2
+      hash: md5
+      md5: 930a440c8b26bf8ec0696eb10697696a.dir
+      size: 5104791
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/jev-1.14-share-r2-sample
+      hash: md5
+      md5: 0ffa69439ba37c454abefaa97f518314.dir
+      size: 165897
+      nfiles: 2
+  score@jev-1.14-share-r3-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/jev-1.14-share-r3/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/jev-1.14-share-r3-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/jev-1.14-share-r3
+      hash: md5
+      md5: 1561bc33499b32c1dc5c05924032182b.dir
+      size: 5104935
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/jev-1.14-share-r3-sample
+      hash: md5
+      md5: ba9aae748bc31a123052918036bde843.dir
+      size: 165836
+      nfiles: 2
+  score@clef-r2-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/clef-r2/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/clef-r2-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/clef-r2
+      hash: md5
+      md5: 13b2c461cec5d51d4ac91fe41f332005.dir
+      size: 5104115
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/clef-r2-sample
+      hash: md5
+      md5: 6fba0fbca01f4f5c4df754336c244a7b.dir
+      size: 168620
+      nfiles: 2
+  score@clef-r3-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/clef-r3/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/clef-r3-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/clef-r3
+      hash: md5
+      md5: 5803b32f3fe38369fb4e2934b5d63a68.dir
+      size: 5102932
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/clef-r3-sample
+      hash: md5
+      md5: 8433407f3c42d83d1bda82936316556f.dir
+      size: 168623
+      nfiles: 2
+  score@clef-share-r2-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/clef-share-r2/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/clef-share-r2-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/clef-share-r2
+      hash: md5
+      md5: c485640eb6682d0a36bf45d03998cf43.dir
+      size: 5103990
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/clef-share-r2-sample
+      hash: md5
+      md5: 048979e7cedbd3a9b9c9be713e13439a.dir
+      size: 168655
+      nfiles: 2
+  score@clef-share-r3-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/clef-share-r3/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/clef-share-r3-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/clef-share-r3
+      hash: md5
+      md5: 10bc88b31eab675a0501fa98d3721af2.dir
+      size: 5102020
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/clef-share-r3-sample
+      hash: md5
+      md5: f8b3a4c52ff9662f72d44be5e1dc9586.dir
+      size: 168712
+      nfiles: 2
+  score@gpt-6-luna-decisions-r2-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/gpt-6-luna-decisions-r2/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/gpt-6-luna-decisions-r2-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/gpt-6-luna-decisions-r2
+      hash: md5
+      md5: 9729cb84f44b92d63f85017066be0de9.dir
+      size: 5066387
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/gpt-6-luna-decisions-r2-sample
+      hash: md5
+      md5: fd7120bd93a9a7bc0ffe05f408ec0439.dir
+      size: 165234
+      nfiles: 2
+  score@gpt-6-luna-decisions-r3-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/gpt-6-luna-decisions-r3/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/gpt-6-luna-decisions-r3-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/gpt-6-luna-decisions-r3
+      hash: md5
+      md5: 3a07577c90e8afbfccfc58581ccc3d23.dir
+      size: 5066358
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/gpt-6-luna-decisions-r3-sample
+      hash: md5
+      md5: fe71d3a27212a72a63bd9bc0d369029b.dir
+      size: 165276
+      nfiles: 2
+  score@gpt-6-luna-decisions-share-r2-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/gpt-6-luna-decisions-share-r2/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/gpt-6-luna-decisions-share-r2-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/gpt-6-luna-decisions-share-r2
+      hash: md5
+      md5: f22e0d9b088d9ec89a8557ae87382af3.dir
+      size: 5103789
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/gpt-6-luna-decisions-share-r2-sample
+      hash: md5
+      md5: 56136ba4e27f6897c8f6da5691e34f5f.dir
+      size: 166847
+      nfiles: 2
+  score@gpt-6-luna-decisions-share-r3-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/gpt-6-luna-decisions-share-r3/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/gpt-6-luna-decisions-share-r3-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/gpt-6-luna-decisions-share-r3
+      hash: md5
+      md5: 230653d3895c3692ef5891dd9d879241.dir
+      size: 5103641
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/gpt-6-luna-decisions-share-r3-sample
+      hash: md5
+      md5: ae79b7a6f5b9b64d1ccadd13d64ebc92.dir
+      size: 166771
+      nfiles: 2
+  score@decider-v1.2-r2-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/decider-v1.2-r2/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/decider-v1.2-r2-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/decider-v1.2-r2
+      hash: md5
+      md5: 6c9db91538ea98946eef732fdc3faa85.dir
+      size: 5544629
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/decider-v1.2-r2-sample
+      hash: md5
+      md5: 51fe019bb458e5598387d54c5df9310e.dir
+      size: 168179
+      nfiles: 2
+  score@decider-v1.2-r3-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/decider-v1.2-r3/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/decider-v1.2-r3-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/decider-v1.2-r3
+      hash: md5
+      md5: ebe7a04af31326756cf54397134720ec.dir
+      size: 5544623
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/decider-v1.2-r3-sample
+      hash: md5
+      md5: f38b4e14ee4a931735b6a86a532ed256.dir
+      size: 168147
+      nfiles: 2
+  score@decider-v1.2-share-r2-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/decider-v1.2-share-r2/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/decider-v1.2-share-r2-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/decider-v1.2-share-r2
+      hash: md5
+      md5: 9b446958ce4f1f9cb77669d6c2711e52.dir
+      size: 5542419
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/decider-v1.2-share-r2-sample
+      hash: md5
+      md5: 02554e6645e596df8c5505cee7ec3fb9.dir
+      size: 168268
+      nfiles: 2
+  score@decider-v1.2-share-r3-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/decider-v1.2-share-r3/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/decider-v1.2-share-r3-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/decider-v1.2-share-r3
+      hash: md5
+      md5: 159290a86e49cbf5946665840fa17826.dir
+      size: 5542433
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/decider-v1.2-share-r3-sample
+      hash: md5
+      md5: f98d4483d73b5756c0e82a1b6b3a2b84.dir
+      size: 168235
+      nfiles: 2
+  score@decider-flash-v1.2-r2-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/decider-flash-v1.2-r2/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/decider-flash-v1.2-r2-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/decider-flash-v1.2-r2
+      hash: md5
+      md5: 2a41444523ee91284311abf154578c60.dir
+      size: 5578308
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/decider-flash-v1.2-r2-sample
+      hash: md5
+      md5: 051aeeb994802edeff1608e49b67184b.dir
+      size: 168403
+      nfiles: 2
+  score@decider-flash-v1.2-r3-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/decider-flash-v1.2-r3/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/decider-flash-v1.2-r3-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/decider-flash-v1.2-r3
+      hash: md5
+      md5: 31fec2c609bbb33abdaac691e8ba3659.dir
+      size: 5578311
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/decider-flash-v1.2-r3-sample
+      hash: md5
+      md5: 90752b4fc3226156ad281051c30178fb.dir
+      size: 168344
+      nfiles: 2
+  score@decider-flash-v1.2-share-r2-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/decider-flash-v1.2-share-r2/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/decider-flash-v1.2-share-r2-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/decider-flash-v1.2-share-r2
+      hash: md5
+      md5: d03c63ccd3a37d952c1885b8bffbac03.dir
+      size: 5576872
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/decider-flash-v1.2-share-r2-sample
+      hash: md5
+      md5: f726cfd0ed473ea274c7f33899585024.dir
+      size: 168101
+      nfiles: 2
+  score@decider-flash-v1.2-share-r3-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/decider-flash-v1.2-share-r3/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/decider-flash-v1.2-share-r3-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/decider-flash-v1.2-share-r3
+      hash: md5
+      md5: 5c51fafc71a51b4693664dce7b69f233.dir
+      size: 5576797
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/decider-flash-v1.2-share-r3-sample
+      hash: md5
+      md5: 98a328a73b27659637ce47baeb4a1d6d.dir
+      size: 168049
+      nfiles: 2
+  score@drex-v2.0-r2-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/drex-v2.0-r2/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/drex-v2.0-r2-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/drex-v2.0-r2
+      hash: md5
+      md5: 268efc1ef62130bc27c05a8c4280a94e.dir
+      size: 5140389
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/drex-v2.0-r2-sample
+      hash: md5
+      md5: f702f7eaa94f51dc56c795b927c85cc4.dir
+      size: 168720
+      nfiles: 2
+  score@drex-v2.0-r3-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/drex-v2.0-r3/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/drex-v2.0-r3-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/drex-v2.0-r3
+      hash: md5
+      md5: 94f48e898b3a144ebeab83ba6104dcc3.dir
+      size: 5140497
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/drex-v2.0-r3-sample
+      hash: md5
+      md5: eb7c628c0cc7b3d2a54b62ac5bd411b2.dir
+      size: 168751
+      nfiles: 2
+  score@drex-v2.0-share-r2-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/drex-v2.0-share-r2/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/drex-v2.0-share-r2-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/drex-v2.0-share-r2
+      hash: md5
+      md5: 76674d05404cd10daa261171ef3cfd31.dir
+      size: 5141732
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/drex-v2.0-share-r2-sample
+      hash: md5
+      md5: 146c27dd893e06b5a3d7dfb5a39ced36.dir
+      size: 168652
+      nfiles: 2
+  score@drex-v2.0-share-r3-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/repeat/drex-v2.0-share-r3/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/drex-v2.0-share-r3-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/repeat/drex-v2.0-share-r3
+      hash: md5
+      md5: e62b93908ea1eea038570d410d929e72.dir
+      size: 5141653
+      nfiles: 3
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/drex-v2.0-share-r3-sample
+      hash: md5
+      md5: 0a8421a8e2658ae41e6fc40b6557a725.dir
+      size: 168661
+      nfiles: 2
+  repeat-stats:
+    cmd: uv run --frozen python scripts/repeats.py data/runs 
+      data/processed/scores data/processed/sample-2500.jsonl.gz 
+      data/processed/suite/manifest.json results
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/scores
+      hash: md5
+      md5: 42cef7a41e8a0da70908d27a0610f443.dir
+      size: 17303829
+      nfiles: 109
+    - path: data/runs/decision
+      hash: md5
+      md5: 3838693f56051db4a4f211912496b3fc.dir
+      size: 167345037
+      nfiles: 19
+    - path: data/runs/decision-share
+      hash: md5
+      md5: 58971f17a84feeddceffacebc00117b2.dir
+      size: 166572540
+      nfiles: 19
+    - path: data/runs/repeat
+      hash: md5
+      md5: 59a16e5427dcc6dc8f5e7cb633176281.dir
+      size: 126215529
+      nfiles: 73
+    - path: scripts/repeats.py
+      hash: md5
+      md5: 0fff160c7e266b9b76566e3b67a7e699
+      size: 5380
+    outs:
+    - path: results/repeat-agreement.csv
+      hash: md5
+      md5: 934d07ed08a50b25aa015ee2d06f7aa4
+      size: 1620
+    - path: results/repeats.csv
+      hash: md5
+      md5: 4de09127e5816b793de3d934dcc82678
+      size: 2456
+  alt-scores:
+    cmd: uv run --frozen --group post python scripts/alt_scores.py data/runs 
+      data/processed/suite/rows.jsonl.gz results
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/batch/claude-haiku-5-5-suite
+      hash: md5
+      md5: f962a43c64f5ef88bd2700030235af09.dir
+      size: 24398308
+      nfiles: 4
+    - path: data/runs/batch/claude-sonnet-5-5-suite
+      hash: md5
+      md5: c9a8e7dc4b7b0a2aa348010e8fe2c050.dir
+      size: 24420783
+      nfiles: 4
+    - path: data/runs/decision
+      hash: md5
+      md5: 3838693f56051db4a4f211912496b3fc.dir
+      size: 167345037
+      nfiles: 19
+    - path: data/runs/decision-share
+      hash: md5
+      md5: 58971f17a84feeddceffacebc00117b2.dir
+      size: 166572540
+      nfiles: 19
+    - path: scripts/alt_scores.py
+      hash: md5
+      md5: f1d88519faf335354ca1fa7ad5f513bc
+      size: 37530
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: results/alt-benchmarks.csv
+      hash: md5
+      md5: d8929fce83e026ff09b04b4ff2afe0cf
+      size: 44274
+    - path: results/alt-bootstrap.csv
+      hash: md5
+      md5: 13ab81ba921866a260153a1b15e116d3
+      size: 38473
+    - path: results/alt-jackknife-loo.csv
+      hash: md5
+      md5: 09e259ed660ee7c4d54afc7e4e75e4c0
+      size: 33483
+    - path: results/alt-jackknife.csv
+      hash: md5
+      md5: ba662bede4993d8b87b3b78fbed9bb99
+      size: 6116
+    - path: results/alt-meta.csv
+      hash: md5
+      md5: 65c8b0230aa22addfd9d1d06f18f6ddd
+      size: 2577
+    - path: results/alt-scores.csv
+      hash: md5
+      md5: 9d4684863e08de0c62979f5119a9b3c9
+      size: 13651
+    - path: results/pairwise.csv
+      hash: md5
+      md5: a5a521c9bc4ab01adc8d5b728ed23e49
+      size: 7305
+  costs:
+    cmd: uv run --frozen python scripts/costs.py data/runs 
+      data/manual/claude-costs.csv results/costs.csv
+    deps:
+    - path: data/manual/claude-costs.csv
+      hash: md5
+      md5: d3737cc212efcf8cb44622161cabeed1
+      size: 262
+    - path: data/runs/decision
+      hash: md5
+      md5: 3838693f56051db4a4f211912496b3fc.dir
+      size: 167345037
+      nfiles: 19
+    - path: data/runs/decision-share
+      hash: md5
+      md5: 58971f17a84feeddceffacebc00117b2.dir
+      size: 166572540
+      nfiles: 19
+    - path: data/runs/repeat
+      hash: md5
+      md5: 59a16e5427dcc6dc8f5e7cb633176281.dir
+      size: 126215529
+      nfiles: 73
+    - path: scripts/costs.py
+      hash: md5
+      md5: 489a9b377e1301354a69c16636128ae6
+      size: 1904
+    outs:
+    - path: results/costs.csv
+      hash: md5
+      md5: 9148d81d27d1542888ea9fc242798ec5
+      size: 4499
+  group-resolution:
+    cmd: uv run --frozen --group post python scripts/group_resolution.py 
+      data/runs data/processed/suite/rows.jsonl.gz results
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/batch/claude-haiku-5-5-suite
+      hash: md5
+      md5: f962a43c64f5ef88bd2700030235af09.dir
+      size: 24398308
+      nfiles: 4
+    - path: data/runs/batch/claude-sonnet-5-5-suite
+      hash: md5
+      md5: c9a8e7dc4b7b0a2aa348010e8fe2c050.dir
+      size: 24420783
+      nfiles: 4
+    - path: data/runs/decision
+      hash: md5
+      md5: 3838693f56051db4a4f211912496b3fc.dir
+      size: 167345037
+      nfiles: 19
+    - path: data/runs/decision-share
+      hash: md5
+      md5: 58971f17a84feeddceffacebc00117b2.dir
+      size: 166572540
+      nfiles: 19
+    - path: scripts/alt_scores.py
+      hash: md5
+      md5: f1d88519faf335354ca1fa7ad5f513bc
+      size: 37530
+    - path: scripts/group_resolution.py
+      hash: md5
+      md5: 9713aca2b94e08703a6d5164733ff1ee
+      size: 7985
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: results/group-resolution.csv
+      hash: md5
+      md5: aac0839cfca9d9a9ed38b69b749d38a2
+      size: 96574
+  run-decision-individual@jev-1.14:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model typesafe/jev-1.14 --option task=individual 
+      --out data/runs/decision-individual/jev-1.14
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 1b09cf6d41b464f68e60bd4cc328b5ee
+      size: 5379
+    outs:
+    - path: data/runs/decision-individual/jev-1.14
+      hash: md5
+      md5: e89b551e1ba5cf57bb759dd736dd5454.dir
+      size: 26943827
+      nfiles: 3
+  run-decision-individual@clef:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model cloudflare/clef --option task=individual 
+      --out data/runs/decision-individual/clef
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 1b09cf6d41b464f68e60bd4cc328b5ee
+      size: 5379
+    outs:
+    - path: data/runs/decision-individual/clef
+      hash: md5
+      md5: 850261c75dc82ee0c5d41dcb41bb7ba7.dir
+      size: 26926272
+      nfiles: 3
+  run-decision-individual@decider-v1.2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model perplexity/pplx-decider-v1.2 --option 
+      task=individual --out data/runs/decision-individual/decider-v1.2
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 1b09cf6d41b464f68e60bd4cc328b5ee
+      size: 5379
+    outs:
+    - path: data/runs/decision-individual/decider-v1.2
+      hash: md5
+      md5: 339c57bc99308db55e3fec43a9844aba.dir
+      size: 29220475
+      nfiles: 3
+  run-decision-individual@decider-flash-v1.2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model perplexity/pplx-decider-flash-v1.2 --option 
+      task=individual --out data/runs/decision-individual/decider-flash-v1.2
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 1b09cf6d41b464f68e60bd4cc328b5ee
+      size: 5379
+    outs:
+    - path: data/runs/decision-individual/decider-flash-v1.2
+      hash: md5
+      md5: 9f66d00910d8392295d51c6b61d20d8f.dir
+      size: 29400999
+      nfiles: 3
+  run-decision-individual@drex-v2.0:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model nace-ai/drex-v2.0 --option task=individual 
+      --out data/runs/decision-individual/drex-v2.0
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 1b09cf6d41b464f68e60bd4cc328b5ee
+      size: 5379
+    outs:
+    - path: data/runs/decision-individual/drex-v2.0
+      hash: md5
+      md5: c84f95bf2855be40f49e1442d64d35a3.dir
+      size: 27122832
+      nfiles: 3
+  run-decision-individual@gpt-6-luna-decisions:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model openai/gpt-6-luna-decisions --option 
+      task=individual --out data/runs/decision-individual/gpt-6-luna-decisions
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: 1b09cf6d41b464f68e60bd4cc328b5ee
+      size: 5379
+    outs:
+    - path: data/runs/decision-individual/gpt-6-luna-decisions
+      hash: md5
+      md5: d85b72194162900d54866adf64c62e65.dir
+      size: 26869968
+      nfiles: 3
+  individual-prompt:
+    cmd: uv run --frozen --group post python scripts/individual_prompt.py 
+      data/runs data/processed/suite/rows.jsonl.gz results
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/decision
+      hash: md5
+      md5: 3838693f56051db4a4f211912496b3fc.dir
+      size: 167345037
+      nfiles: 19
+    - path: data/runs/decision-individual
+      hash: md5
+      md5: ccd6373f4a0c89630766fffb9f173955.dir
+      size: 166484456
+      nfiles: 19
+    - path: data/runs/decision-share
+      hash: md5
+      md5: 58971f17a84feeddceffacebc00117b2.dir
+      size: 166572540
+      nfiles: 19
+    - path: scripts/alt_scores.py
+      hash: md5
+      md5: f1d88519faf335354ca1fa7ad5f513bc
+      size: 37530
+    - path: scripts/individual_prompt.py
+      hash: md5
+      md5: 445cdc0d36aa1d53fc94819b68b50bca
+      size: 4123
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: results/individual-prompt.csv
+      hash: md5
+      md5: 348dbeb0f96a305324b8ba660d8160f2
+      size: 3105
+  question-labels:
+    cmd: uv run --frozen --env-file .env python scripts/question_types.py label 
+      data/processed/suite/rows.jsonl.gz data/runs/question-types/labels.parquet
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: scripts/question_types.py
+      hash: md5
+      md5: 688048f8c5d6abaf288b4e250cc8cf06
+      size: 5121
+    outs:
+    - path: data/runs/question-types
+      hash: md5
+      md5: e70ccd1345fe9c5f936cdc3e3c31eb84.dir
+      size: 76493
+      nfiles: 1
+  question-types:
+    cmd: uv run --frozen python scripts/question_types.py summarize 
+      data/runs/question-types/labels.parquet results/question-types.csv
+    deps:
+    - path: data/runs/question-types
+      hash: md5
+      md5: e70ccd1345fe9c5f936cdc3e3c31eb84.dir
+      size: 76493
+      nfiles: 1
+    - path: scripts/question_types.py
+      hash: md5
+      md5: 688048f8c5d6abaf288b4e250cc8cf06
+      size: 5121
+    outs:
+    - path: results/question-types.csv
+      hash: md5
+      md5: 06089eedf516b71024b8065d9ca7f4e2
+      size: 1009
+  calibration-display:
+    cmd: uv run --frozen --group post python scripts/calibration_display.py 
+      data/runs data/processed/suite/rows.jsonl.gz 
+      data/runs/question-types/labels.parquet results
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/batch/claude-haiku-5-5-suite
+      hash: md5
+      md5: f962a43c64f5ef88bd2700030235af09.dir
+      size: 24398308
+      nfiles: 4
+    - path: data/runs/batch/claude-sonnet-5-5-suite
+      hash: md5
+      md5: c9a8e7dc4b7b0a2aa348010e8fe2c050.dir
+      size: 24420783
+      nfiles: 4
+    - path: data/runs/decision-share
+      hash: md5
+      md5: 58971f17a84feeddceffacebc00117b2.dir
+      size: 166572540
+      nfiles: 19
+    - path: data/runs/question-types
+      hash: md5
+      md5: e70ccd1345fe9c5f936cdc3e3c31eb84.dir
+      size: 76493
+      nfiles: 1
+    - path: scripts/alt_scores.py
+      hash: md5
+      md5: f1d88519faf335354ca1fa7ad5f513bc
+      size: 37530
+    - path: scripts/calibration_display.py
+      hash: md5
+      md5: 2bca06adfcc936777de428663715bd47
+      size: 5497
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: results/calibration-bins.csv
+      hash: md5
+      md5: 58b5bba4380470387c0c54e710afcb10
+      size: 9771
+    - path: results/survey-gap-types.csv
+      hash: md5
+      md5: 5fc97bf14e480482ee099d26671dff8a
+      size: 19549
+  ablation-rows:
+    cmd: uv run --frozen python scripts/ablation_rows.py 
+      data/processed/suite/rows.jsonl.gz data/processed/ablation
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: scripts/ablation_rows.py
+      hash: md5
+      md5: cd06aadd9b77671b7af0198a6dfdca22
+      size: 3838
+    outs:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+  run-ablation-decision@attr-removed-jev-1.14:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model typesafe/jev-1.14 --option task=share --rows 
+      data/processed/ablation/attr-removed.jsonl.gz --out 
+      data/runs/ablation/attr-removed-jev-1.14
+    deps:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: d8a921b090cc7655e4ef301a16eb7bb8
+      size: 5391
+    outs:
+    - path: data/runs/ablation/attr-removed-jev-1.14
+      hash: md5
+      md5: 18b0820e616413c957441eb079dd1cdd.dir
+      size: 1611994
+      nfiles: 3
+  run-ablation-decision@attr-removed-clef:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model cloudflare/clef --option task=share --rows 
+      data/processed/ablation/attr-removed.jsonl.gz --out 
+      data/runs/ablation/attr-removed-clef
+    deps:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: d8a921b090cc7655e4ef301a16eb7bb8
+      size: 5391
+    outs:
+    - path: data/runs/ablation/attr-removed-clef
+      hash: md5
+      md5: 2c15f73deffd8e060a605e07ab7fea79.dir
+      size: 1609930
+      nfiles: 3
+  run-ablation-decision@attr-removed-decider-v1.2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model perplexity/pplx-decider-v1.2 --option 
+      task=share --rows data/processed/ablation/attr-removed.jsonl.gz --out 
+      data/runs/ablation/attr-removed-decider-v1.2
+    deps:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: d8a921b090cc7655e4ef301a16eb7bb8
+      size: 5391
+    outs:
+    - path: data/runs/ablation/attr-removed-decider-v1.2
+      hash: md5
+      md5: 55753eede52750992e50a5fc44531850.dir
+      size: 1758022
+      nfiles: 3
+  run-ablation-decision@attr-removed-decider-flash-v1.2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model perplexity/pplx-decider-flash-v1.2 --option 
+      task=share --rows data/processed/ablation/attr-removed.jsonl.gz --out 
+      data/runs/ablation/attr-removed-decider-flash-v1.2
+    deps:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: d8a921b090cc7655e4ef301a16eb7bb8
+      size: 5391
+    outs:
+    - path: data/runs/ablation/attr-removed-decider-flash-v1.2
+      hash: md5
+      md5: 37d7f9661a6c41636d7c992f706bc34a.dir
+      size: 1769640
+      nfiles: 3
+  run-ablation-decision@attr-removed-drex-v2.0:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model nace-ai/drex-v2.0 --option task=share --rows 
+      data/processed/ablation/attr-removed.jsonl.gz --out 
+      data/runs/ablation/attr-removed-drex-v2.0
+    deps:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: d8a921b090cc7655e4ef301a16eb7bb8
+      size: 5391
+    outs:
+    - path: data/runs/ablation/attr-removed-drex-v2.0
+      hash: md5
+      md5: 85a5e9d6c7fc0b35d48f57f8504c89c6.dir
+      size: 1622642
+      nfiles: 3
+  run-ablation-decision@attr-removed-gpt-6-luna-decisions:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model openai/gpt-6-luna-decisions --option 
+      task=share --rows data/processed/ablation/attr-removed.jsonl.gz --out 
+      data/runs/ablation/attr-removed-gpt-6-luna-decisions
+    deps:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: d8a921b090cc7655e4ef301a16eb7bb8
+      size: 5391
+    outs:
+    - path: data/runs/ablation/attr-removed-gpt-6-luna-decisions
+      hash: md5
+      md5: 4d2bde2b9f428364861dd312e4abbeb2.dir
+      size: 1609650
+      nfiles: 3
+  run-ablation-decision@attr-shuffled-jev-1.14:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model typesafe/jev-1.14 --option task=share --rows 
+      data/processed/ablation/attr-shuffled.jsonl.gz --out 
+      data/runs/ablation/attr-shuffled-jev-1.14
+    deps:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: d8a921b090cc7655e4ef301a16eb7bb8
+      size: 5391
+    outs:
+    - path: data/runs/ablation/attr-shuffled-jev-1.14
+      hash: md5
+      md5: cc3fc88ce02c4bad7c0754dd3edc0726.dir
+      size: 1644756
+      nfiles: 3
+  run-ablation-decision@attr-shuffled-clef:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model cloudflare/clef --option task=share --rows 
+      data/processed/ablation/attr-shuffled.jsonl.gz --out 
+      data/runs/ablation/attr-shuffled-clef
+    deps:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: d8a921b090cc7655e4ef301a16eb7bb8
+      size: 5391
+    outs:
+    - path: data/runs/ablation/attr-shuffled-clef
+      hash: md5
+      md5: 0cc9be86c8b8a881e6cd951a37adef0b.dir
+      size: 1643988
+      nfiles: 3
+  run-ablation-decision@attr-shuffled-decider-v1.2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model perplexity/pplx-decider-v1.2 --option 
+      task=share --rows data/processed/ablation/attr-shuffled.jsonl.gz --out 
+      data/runs/ablation/attr-shuffled-decider-v1.2
+    deps:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: d8a921b090cc7655e4ef301a16eb7bb8
+      size: 5391
+    outs:
+    - path: data/runs/ablation/attr-shuffled-decider-v1.2
+      hash: md5
+      md5: b8ea32cce1638772d78e87cbd0b7fcda.dir
+      size: 1790349
+      nfiles: 3
+  run-ablation-decision@attr-shuffled-decider-flash-v1.2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model perplexity/pplx-decider-flash-v1.2 --option 
+      task=share --rows data/processed/ablation/attr-shuffled.jsonl.gz --out 
+      data/runs/ablation/attr-shuffled-decider-flash-v1.2
+    deps:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: d8a921b090cc7655e4ef301a16eb7bb8
+      size: 5391
+    outs:
+    - path: data/runs/ablation/attr-shuffled-decider-flash-v1.2
+      hash: md5
+      md5: 12ace62790a10dcdf626969cd5b8f083.dir
+      size: 1802044
+      nfiles: 3
+  run-ablation-decision@attr-shuffled-drex-v2.0:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model nace-ai/drex-v2.0 --option task=share --rows 
+      data/processed/ablation/attr-shuffled.jsonl.gz --out 
+      data/runs/ablation/attr-shuffled-drex-v2.0
+    deps:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: d8a921b090cc7655e4ef301a16eb7bb8
+      size: 5391
+    outs:
+    - path: data/runs/ablation/attr-shuffled-drex-v2.0
+      hash: md5
+      md5: cb4eca99f691f0bf12bd0896658ea799.dir
+      size: 1655958
+      nfiles: 3
+  run-ablation-decision@attr-shuffled-gpt-6-luna-decisions:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model openai/gpt-6-luna-decisions --option 
+      task=share --rows data/processed/ablation/attr-shuffled.jsonl.gz --out 
+      data/runs/ablation/attr-shuffled-gpt-6-luna-decisions
+    deps:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: d8a921b090cc7655e4ef301a16eb7bb8
+      size: 5391
+    outs:
+    - path: data/runs/ablation/attr-shuffled-gpt-6-luna-decisions
+      hash: md5
+      md5: ea0293fd026d77b7ea0a53b2cf8d86a6.dir
+      size: 1642600
+      nfiles: 3
+  run-ablation-decision@no-description-jev-1.14:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model typesafe/jev-1.14 --option task=share --rows 
+      data/processed/ablation/no-description.jsonl.gz --out 
+      data/runs/ablation/no-description-jev-1.14
+    deps:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: d8a921b090cc7655e4ef301a16eb7bb8
+      size: 5391
+    outs:
+    - path: data/runs/ablation/no-description-jev-1.14
+      hash: md5
+      md5: 604497ec82caa07b976610a89fa3cf3c.dir
+      size: 11473326
+      nfiles: 3
+  run-ablation-decision@no-description-clef:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model cloudflare/clef --option task=share --rows 
+      data/processed/ablation/no-description.jsonl.gz --out 
+      data/runs/ablation/no-description-clef
+    deps:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: d8a921b090cc7655e4ef301a16eb7bb8
+      size: 5391
+    outs:
+    - path: data/runs/ablation/no-description-clef
+      hash: md5
+      md5: 693f1e51b7d11660117d41de09299ecb.dir
+      size: 11457062
+      nfiles: 3
+  run-ablation-decision@no-description-decider-v1.2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model perplexity/pplx-decider-v1.2 --option 
+      task=share --rows data/processed/ablation/no-description.jsonl.gz --out 
+      data/runs/ablation/no-description-decider-v1.2
+    deps:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: d8a921b090cc7655e4ef301a16eb7bb8
+      size: 5391
+    outs:
+    - path: data/runs/ablation/no-description-decider-v1.2
+      hash: md5
+      md5: 6434f36e514e69ac8b0dcc309323094f.dir
+      size: 12528762
+      nfiles: 3
+  run-ablation-decision@no-description-decider-flash-v1.2:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model perplexity/pplx-decider-flash-v1.2 --option 
+      task=share --rows data/processed/ablation/no-description.jsonl.gz --out 
+      data/runs/ablation/no-description-decider-flash-v1.2
+    deps:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: d8a921b090cc7655e4ef301a16eb7bb8
+      size: 5391
+    outs:
+    - path: data/runs/ablation/no-description-decider-flash-v1.2
+      hash: md5
+      md5: 7c85d310b38c2891d7e5231f5870fad8.dir
+      size: 12619115
+      nfiles: 3
+  run-ablation-decision@no-description-drex-v2.0:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model nace-ai/drex-v2.0 --option task=share --rows 
+      data/processed/ablation/no-description.jsonl.gz --out 
+      data/runs/ablation/no-description-drex-v2.0
+    deps:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: d8a921b090cc7655e4ef301a16eb7bb8
+      size: 5391
+    outs:
+    - path: data/runs/ablation/no-description-drex-v2.0
+      hash: md5
+      md5: d3299e48129272527180ef95670b110b.dir
+      size: 11535508
+      nfiles: 3
+  run-ablation-decision@no-description-gpt-6-luna-decisions:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      openrouter-decisions --model openai/gpt-6-luna-decisions --option 
+      task=share --rows data/processed/ablation/no-description.jsonl.gz --out 
+      data/runs/ablation/no-description-gpt-6-luna-decisions
+    deps:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+    - path: src/simbench_di/router.py
+      hash: md5
+      md5: d8a921b090cc7655e4ef301a16eb7bb8
+      size: 5391
+    outs:
+    - path: data/runs/ablation/no-description-gpt-6-luna-decisions
+      hash: md5
+      md5: 33e803fbca577a9a4e6ec9bd4af9d710.dir
+      size: 11223306
+      nfiles: 3
+  run-ablation-claude@attr-removed-claude-haiku-5-5:
+    cmd: uv run --frozen --env-file .env python -m simbench_di batch-claude 
+      --model claude-haiku-5-5 --effort low --max-tokens 4096 --rows 
+      data/processed/ablation/attr-removed.jsonl.gz --out 
+      data/runs/ablation/attr-removed-claude-haiku-5-5
+    deps:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+    - path: src/simbench_di/claude.py
+      hash: md5
+      md5: 0bbec280ef35b5de663a1f8d690d82fa
+      size: 4659
+    - path: src/simbench_di/claude_batch.py
+      hash: md5
+      md5: d3a267aef1c218c55eea513af064a251
+      size: 7588
+    outs:
+    - path: data/runs/ablation/attr-removed-claude-haiku-5-5
+      hash: md5
+      md5: 46acb4274eb9e5e421ffb138e968b1b8.dir
+      size: 1454985
+      nfiles: 4
+  run-ablation-claude@attr-shuffled-claude-haiku-5-5:
+    cmd: uv run --frozen --env-file .env python -m simbench_di batch-claude 
+      --model claude-haiku-5-5 --effort low --max-tokens 4096 --rows 
+      data/processed/ablation/attr-shuffled.jsonl.gz --out 
+      data/runs/ablation/attr-shuffled-claude-haiku-5-5
+    deps:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+    - path: src/simbench_di/claude.py
+      hash: md5
+      md5: 0bbec280ef35b5de663a1f8d690d82fa
+      size: 4659
+    - path: src/simbench_di/claude_batch.py
+      hash: md5
+      md5: d3a267aef1c218c55eea513af064a251
+      size: 7588
+    outs:
+    - path: data/runs/ablation/attr-shuffled-claude-haiku-5-5
+      hash: md5
+      md5: 142f8039031d53df1cf73ec030c34b8d.dir
+      size: 1487678
+      nfiles: 4
+  run-ablation-claude@no-description-claude-haiku-5-5:
+    cmd: uv run --frozen --env-file .env python -m simbench_di batch-claude 
+      --model claude-haiku-5-5 --effort low --max-tokens 4096 --rows 
+      data/processed/ablation/no-description.jsonl.gz --out 
+      data/runs/ablation/no-description-claude-haiku-5-5
+    deps:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+    - path: src/simbench_di/claude.py
+      hash: md5
+      md5: 0bbec280ef35b5de663a1f8d690d82fa
+      size: 4659
+    - path: src/simbench_di/claude_batch.py
+      hash: md5
+      md5: d3a267aef1c218c55eea513af064a251
+      size: 7588
+    outs:
+    - path: data/runs/ablation/no-description-claude-haiku-5-5
+      hash: md5
+      md5: 9f07202e0648930d600798f0c5b087a7.dir
+      size: 10291534
+      nfiles: 4
+  ablation-scores:
+    cmd: uv run --frozen python scripts/ablation_scores.py data/runs 
+      data/processed/suite/rows.jsonl.gz data/processed/ablation results
+    deps:
+    - path: data/processed/ablation
+      hash: md5
+      md5: 6cfefa13ee7c5a11a777c61470128950.dir
+      size: 1116839
+      nfiles: 3
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/ablation
+      hash: md5
+      md5: 19cce41fedb2b5f5b1043c527f7429fb.dir
+      size: 104233446
+      nfiles: 67
+    - path: data/runs/batch/claude-haiku-5-5-suite
+      hash: md5
+      md5: f962a43c64f5ef88bd2700030235af09.dir
+      size: 24398308
+      nfiles: 4
+    - path: data/runs/decision-share
+      hash: md5
+      md5: 58971f17a84feeddceffacebc00117b2.dir
+      size: 166572540
+      nfiles: 19
+    - path: scripts/ablation_scores.py
+      hash: md5
+      md5: dbbdf7a9403d8cd2755b678edf0c1734
+      size: 9481
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: results/ablation-scores.csv
+      hash: md5
+      md5: ea11d776c7fe21f20b8472176bd6594e
+      size: 4662
+  run-manifest:
+    cmd: uv run --frozen python scripts/run_manifest.py data/runs 
+      results/runs.csv
+    deps:
+    - path: data/runs/ablation
+      hash: md5
+      md5: 19cce41fedb2b5f5b1043c527f7429fb.dir
+      size: 104233446
+      nfiles: 67
+    - path: data/runs/batch
+      hash: md5
+      md5: 31174bc6a4957ed8c48f63f0230ec973.dir
+      size: 58097737
+      nfiles: 17
+    - path: data/runs/decision
+      hash: md5
+      md5: 3838693f56051db4a4f211912496b3fc.dir
+      size: 167345037
+      nfiles: 19
+    - path: data/runs/decision-individual
+      hash: md5
+      md5: ccd6373f4a0c89630766fffb9f173955.dir
+      size: 166484456
+      nfiles: 19
+    - path: data/runs/decision-share
+      hash: md5
+      md5: 58971f17a84feeddceffacebc00117b2.dir
+      size: 166572540
+      nfiles: 19
+    - path: data/runs/repeat
+      hash: md5
+      md5: 59a16e5427dcc6dc8f5e7cb633176281.dir
+      size: 126215529
+      nfiles: 73
+    - path: scripts/run_manifest.py
+      hash: md5
+      md5: d28627d52d615fd2c9e6c18c78ab54c9
+      size: 2890
+    outs:
+    - path: results/runs.csv
+      hash: md5
+      md5: fbd2fe6f0264cd89326c584354549f2a
+      size: 10124

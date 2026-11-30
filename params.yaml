@@ -1,0 +1,154 @@
+# Models run on SimBench. Run stages are frozen: they call paid APIs, so `dvc repro`
+# never reruns them. DVC cannot unfreeze one entry of a foreach stage, so to add or redo a run:
+# add the entry here, run the stage's command (`dvc stage list` names it, dvc.yaml has the command),
+# then record its output with `dvc commit -f <stage>@<name>`.
+
+# Decision models through OpenRouter's /api/v1/systemone, on the full suite.
+decision_models:
+  jev-1.14: typesafe/jev-1.14
+  clef: cloudflare/clef
+  gpt-6-luna-decisions: openai/gpt-6-luna-decisions
+  decider-v1.2: perplexity/pplx-decider-v1.2
+  decider-flash-v1.2: perplexity/pplx-decider-flash-v1.2
+  drex-v2.0: nace-ai/drex-v2.0
+
+# The same, with the `share` task appended to each question (router.TASKS): the probabilities are
+# the group's answer shares, as the verbalized prompt asks generative models for.
+decision_share_models:
+  jev-1.14: typesafe/jev-1.14
+  clef: cloudflare/clef
+  decider-v1.2: perplexity/pplx-decider-v1.2
+  decider-flash-v1.2: perplexity/pplx-decider-flash-v1.2
+  drex-v2.0: nace-ai/drex-v2.0
+  gpt-6-luna-decisions: openai/gpt-6-luna-decisions
+
+# The same, with the state reworded as one randomly sampled individual (`individual` task, question
+# instructions unchanged).
+decision_individual_models:
+  jev-1.14: typesafe/jev-1.14
+  clef: cloudflare/clef
+  decider-v1.2: perplexity/pplx-decider-v1.2
+  decider-flash-v1.2: perplexity/pplx-decider-flash-v1.2
+  drex-v2.0: nace-ai/drex-v2.0
+  gpt-6-luna-decisions: openai/gpt-6-luna-decisions
+
+# Repeat runs on the 2,500-row sample, for run-to-run variation. Run 1 of each is the full-suite run
+# (decision_models, decision_share_models) scored on the sample. `task: null` is the plain prompt.
+decision_repeats:
+  jev-1.14-r2: {model: typesafe/jev-1.14, task: 'null'}
+  jev-1.14-r3: {model: typesafe/jev-1.14, task: 'null'}
+  jev-1.14-share-r2: {model: typesafe/jev-1.14, task: share}
+  jev-1.14-share-r3: {model: typesafe/jev-1.14, task: share}
+  clef-r2: {model: cloudflare/clef, task: 'null'}
+  clef-r3: {model: cloudflare/clef, task: 'null'}
+  clef-share-r2: {model: cloudflare/clef, task: share}
+  clef-share-r3: {model: cloudflare/clef, task: share}
+  gpt-6-luna-decisions-r2: {model: openai/gpt-6-luna-decisions, task: 'null'}
+  gpt-6-luna-decisions-r3: {model: openai/gpt-6-luna-decisions, task: 'null'}
+  gpt-6-luna-decisions-share-r2: {model: openai/gpt-6-luna-decisions, task: share}
+  gpt-6-luna-decisions-share-r3: {model: openai/gpt-6-luna-decisions, task: share}
+  decider-v1.2-r2: {model: perplexity/pplx-decider-v1.2, task: 'null'}
+  decider-v1.2-r3: {model: perplexity/pplx-decider-v1.2, task: 'null'}
+  decider-v1.2-share-r2: {model: perplexity/pplx-decider-v1.2, task: share}
+  decider-v1.2-share-r3: {model: perplexity/pplx-decider-v1.2, task: share}
+  decider-flash-v1.2-r2: {model: perplexity/pplx-decider-flash-v1.2, task: 'null'}
+  decider-flash-v1.2-r3: {model: perplexity/pplx-decider-flash-v1.2, task: 'null'}
+  decider-flash-v1.2-share-r2: {model: perplexity/pplx-decider-flash-v1.2, task: share}
+  decider-flash-v1.2-share-r3: {model: perplexity/pplx-decider-flash-v1.2, task: share}
+  drex-v2.0-r2: {model: nace-ai/drex-v2.0, task: 'null'}
+  drex-v2.0-r3: {model: nace-ai/drex-v2.0, task: 'null'}
+  drex-v2.0-share-r2: {model: nace-ai/drex-v2.0, task: share}
+  drex-v2.0-share-r3: {model: nace-ai/drex-v2.0, task: share}
+
+# Claude, SimBench's verbalized prompt, through the Message Batches API. `rows` is under
+# data/processed/.
+claude_batch:
+  claude-haiku-5-5: {model: claude-haiku-5-5, effort: low, max_tokens: 4096, rows: sample-2500.jsonl.gz}
+  claude-sonnet-5-5: {model: claude-sonnet-5-5, effort: low, max_tokens: 4096, rows: sample-2500.jsonl.gz}
+  claude-haiku-5-5-suite: {model: claude-haiku-5-5, effort: low, max_tokens: 4096, rows: suite/rows.jsonl.gz}
+  claude-sonnet-5-5-suite: {model: claude-sonnet-5-5, effort: low, max_tokens: 4096, rows: suite/rows.jsonl.gz}
+
+# Each score is one run scored on one rows file. Decision runs are scored on the full suite and on
+# the sample, so they compare with the Claude runs on the same rows.
+scores:
+  jev-1.14-full: {run: decision/jev-1.14, rows: suite/rows.jsonl.gz}
+  jev-1.14-sample: {run: decision/jev-1.14, rows: sample-2500.jsonl.gz}
+  clef-full: {run: decision/clef, rows: suite/rows.jsonl.gz}
+  clef-sample: {run: decision/clef, rows: sample-2500.jsonl.gz}
+  gpt-6-luna-decisions-full: {run: decision/gpt-6-luna-decisions, rows: suite/rows.jsonl.gz}
+  gpt-6-luna-decisions-sample: {run: decision/gpt-6-luna-decisions, rows: sample-2500.jsonl.gz}
+  claude-haiku-5-5-sample: {run: batch/claude-haiku-5-5, rows: sample-2500.jsonl.gz}
+  claude-sonnet-5-5-sample: {run: batch/claude-sonnet-5-5, rows: sample-2500.jsonl.gz}
+  # The suite run on the sample rows is a second, independent Haiku run on them: run-to-run noise.
+  claude-haiku-5-5-suite-full: {run: batch/claude-haiku-5-5-suite, rows: suite/rows.jsonl.gz}
+  claude-haiku-5-5-suite-sample: {run: batch/claude-haiku-5-5-suite, rows: sample-2500.jsonl.gz}
+  claude-sonnet-5-5-suite-full: {run: batch/claude-sonnet-5-5-suite, rows: suite/rows.jsonl.gz}
+  claude-sonnet-5-5-suite-sample: {run: batch/claude-sonnet-5-5-suite, rows: sample-2500.jsonl.gz}
+  jev-1.14-share-full: {run: decision-share/jev-1.14, rows: suite/rows.jsonl.gz}
+  jev-1.14-share-sample: {run: decision-share/jev-1.14, rows: sample-2500.jsonl.gz}
+  clef-share-full: {run: decision-share/clef, rows: suite/rows.jsonl.gz}
+  clef-share-sample: {run: decision-share/clef, rows: sample-2500.jsonl.gz}
+  decider-v1.2-full: {run: decision/decider-v1.2, rows: suite/rows.jsonl.gz}
+  decider-v1.2-sample: {run: decision/decider-v1.2, rows: sample-2500.jsonl.gz}
+  decider-flash-v1.2-full: {run: decision/decider-flash-v1.2, rows: suite/rows.jsonl.gz}
+  decider-flash-v1.2-sample: {run: decision/decider-flash-v1.2, rows: sample-2500.jsonl.gz}
+  drex-v2.0-full: {run: decision/drex-v2.0, rows: suite/rows.jsonl.gz}
+  drex-v2.0-sample: {run: decision/drex-v2.0, rows: sample-2500.jsonl.gz}
+  decider-v1.2-share-full: {run: decision-share/decider-v1.2, rows: suite/rows.jsonl.gz}
+  decider-v1.2-share-sample: {run: decision-share/decider-v1.2, rows: sample-2500.jsonl.gz}
+  decider-flash-v1.2-share-full: {run: decision-share/decider-flash-v1.2, rows: suite/rows.jsonl.gz}
+  decider-flash-v1.2-share-sample: {run: decision-share/decider-flash-v1.2, rows: sample-2500.jsonl.gz}
+  drex-v2.0-share-full: {run: decision-share/drex-v2.0, rows: suite/rows.jsonl.gz}
+  drex-v2.0-share-sample: {run: decision-share/drex-v2.0, rows: sample-2500.jsonl.gz}
+  gpt-6-luna-decisions-share-full: {run: decision-share/gpt-6-luna-decisions, rows: suite/rows.jsonl.gz}
+  gpt-6-luna-decisions-share-sample: {run: decision-share/gpt-6-luna-decisions, rows: sample-2500.jsonl.gz}
+  jev-1.14-r2-sample: {run: repeat/jev-1.14-r2, rows: sample-2500.jsonl.gz}
+  jev-1.14-r3-sample: {run: repeat/jev-1.14-r3, rows: sample-2500.jsonl.gz}
+  jev-1.14-share-r2-sample: {run: repeat/jev-1.14-share-r2, rows: sample-2500.jsonl.gz}
+  jev-1.14-share-r3-sample: {run: repeat/jev-1.14-share-r3, rows: sample-2500.jsonl.gz}
+  clef-r2-sample: {run: repeat/clef-r2, rows: sample-2500.jsonl.gz}
+  clef-r3-sample: {run: repeat/clef-r3, rows: sample-2500.jsonl.gz}
+  clef-share-r2-sample: {run: repeat/clef-share-r2, rows: sample-2500.jsonl.gz}
+  clef-share-r3-sample: {run: repeat/clef-share-r3, rows: sample-2500.jsonl.gz}
+  gpt-6-luna-decisions-r2-sample: {run: repeat/gpt-6-luna-decisions-r2, rows: sample-2500.jsonl.gz}
+  gpt-6-luna-decisions-r3-sample: {run: repeat/gpt-6-luna-decisions-r3, rows: sample-2500.jsonl.gz}
+  gpt-6-luna-decisions-share-r2-sample: {run: repeat/gpt-6-luna-decisions-share-r2, rows: sample-2500.jsonl.gz}
+  gpt-6-luna-decisions-share-r3-sample: {run: repeat/gpt-6-luna-decisions-share-r3, rows: sample-2500.jsonl.gz}
+  decider-v1.2-r2-sample: {run: repeat/decider-v1.2-r2, rows: sample-2500.jsonl.gz}
+  decider-v1.2-r3-sample: {run: repeat/decider-v1.2-r3, rows: sample-2500.jsonl.gz}
+  decider-v1.2-share-r2-sample: {run: repeat/decider-v1.2-share-r2, rows: sample-2500.jsonl.gz}
+  decider-v1.2-share-r3-sample: {run: repeat/decider-v1.2-share-r3, rows: sample-2500.jsonl.gz}
+  decider-flash-v1.2-r2-sample: {run: repeat/decider-flash-v1.2-r2, rows: sample-2500.jsonl.gz}
+  decider-flash-v1.2-r3-sample: {run: repeat/decider-flash-v1.2-r3, rows: sample-2500.jsonl.gz}
+  decider-flash-v1.2-share-r2-sample: {run: repeat/decider-flash-v1.2-share-r2, rows: sample-2500.jsonl.gz}
+  decider-flash-v1.2-share-r3-sample: {run: repeat/decider-flash-v1.2-share-r3, rows: sample-2500.jsonl.gz}
+  drex-v2.0-r2-sample: {run: repeat/drex-v2.0-r2, rows: sample-2500.jsonl.gz}
+  drex-v2.0-r3-sample: {run: repeat/drex-v2.0-r3, rows: sample-2500.jsonl.gz}
+  drex-v2.0-share-r2-sample: {run: repeat/drex-v2.0-share-r2, rows: sample-2500.jsonl.gz}
+  drex-v2.0-share-r3-sample: {run: repeat/drex-v2.0-share-r3, rows: sample-2500.jsonl.gz}
+
+# Group-description test on the five grouped surveys (scripts/ablation_rows.py): each decision model with the share sentence, and Claude
+# Haiku 5.5, on rows whose group description is changed. No Sonnet.
+ablation_decision:
+  attr-removed-jev-1.14: {model: typesafe/jev-1.14, variant: attr-removed}
+  attr-removed-clef: {model: cloudflare/clef, variant: attr-removed}
+  attr-removed-decider-v1.2: {model: perplexity/pplx-decider-v1.2, variant: attr-removed}
+  attr-removed-decider-flash-v1.2: {model: perplexity/pplx-decider-flash-v1.2, variant: attr-removed}
+  attr-removed-drex-v2.0: {model: nace-ai/drex-v2.0, variant: attr-removed}
+  attr-removed-gpt-6-luna-decisions: {model: openai/gpt-6-luna-decisions, variant: attr-removed}
+  attr-shuffled-jev-1.14: {model: typesafe/jev-1.14, variant: attr-shuffled}
+  attr-shuffled-clef: {model: cloudflare/clef, variant: attr-shuffled}
+  attr-shuffled-decider-v1.2: {model: perplexity/pplx-decider-v1.2, variant: attr-shuffled}
+  attr-shuffled-decider-flash-v1.2: {model: perplexity/pplx-decider-flash-v1.2, variant: attr-shuffled}
+  attr-shuffled-drex-v2.0: {model: nace-ai/drex-v2.0, variant: attr-shuffled}
+  attr-shuffled-gpt-6-luna-decisions: {model: openai/gpt-6-luna-decisions, variant: attr-shuffled}
+  no-description-jev-1.14: {model: typesafe/jev-1.14, variant: no-description}
+  no-description-clef: {model: cloudflare/clef, variant: no-description}
+  no-description-decider-v1.2: {model: perplexity/pplx-decider-v1.2, variant: no-description}
+  no-description-decider-flash-v1.2: {model: perplexity/pplx-decider-flash-v1.2, variant: no-description}
+  no-description-drex-v2.0: {model: nace-ai/drex-v2.0, variant: no-description}
+  no-description-gpt-6-luna-decisions: {model: openai/gpt-6-luna-decisions, variant: no-description}
+ablation_claude:
+  attr-removed-claude-haiku-5-5: {model: claude-haiku-5-5, variant: attr-removed}
+  attr-shuffled-claude-haiku-5-5: {model: claude-haiku-5-5, variant: attr-shuffled}
+  no-description-claude-haiku-5-5: {model: claude-haiku-5-5, variant: no-description}

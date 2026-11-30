@@ -1,0 +1,5 @@
+run,requests,cost_usd,source
+batch/claude-sonnet-5-5-suite,13510,10.20,recorded at run time
+batch/claude-sonnet-5-5,2500,1.97,recorded at run time
+batch/claude-haiku-5-5-suite,13510,0.51,recorded at run time
+batch/claude-haiku-5-5,2500,0.10,recorded at run time

@@ -1,0 +1,6 @@
+outs:
+- md5: a39b05d513714837530bfd11938e754d.dir
+  size: 8787549
+  nfiles: 2
+  hash: md5
+  path: simbench
