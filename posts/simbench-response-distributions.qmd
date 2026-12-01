@@ -1,5 +1,5 @@
 ---
-title: "Can Decision Models Match Probability Distributions of Human Behavior?"
+title: "Can Decision Models Match How Populations Answer?"
 description: "With the same prompt, the best two get about 70% of the way to Claude Haiku at a fraction of its cost. The gap is in opinion surveys."
 date: 2026-11-16
 tags: [llm-evals, decision-models, simbench]

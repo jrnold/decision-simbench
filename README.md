@@ -3,7 +3,7 @@
 Code and results for two posts on whether decision models can predict how groups of people answer
 survey and decision questions, to be published on [www.jrnold.me](https://www.jrnold.me/blog/):
 
-- [Can Decision Models Match Probability Distributions of Human Behavior?](posts/simbench-response-distributions.qmd)
+- [Can Decision Models Match How Populations Answer?](posts/simbench-response-distributions.qmd)
 - [Do Decision Models Track How Groups Differ?](posts/simbench-group-differences.qmd)
 
 The questions and the human answers come from [SimBench](http://simbench.tiancheng.hu/)
