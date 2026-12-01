@@ -64,6 +64,9 @@ In short:
 - **Three do worse than a uniform guess because they are overconfident.** Clef, Jev, and Luna put
   too much probability on one option. Rescaled to the right confidence, with the rescaling fitted
   on other datasets, all three would beat a uniform guess.
+- **Decider and Drex improve on their base models mostly by being less overconfident.** Rescaled
+  by one number, Decider's base, Qwen3.8-27B, is level with Decider. Drex keeps a small lead over
+  its base, Qwen3.6-35B-A3B, after rescaling (@sec-bases).
 - **The gap is in opinion surveys.** Outside them (gambles, moral dilemmas, judgments, quizzes,
   and personality tests), the top decision models are level with Haiku: across those
   `{python} N_OTHER` datasets, Drex leads it by a median of
@@ -141,7 +144,7 @@ datasets appear in the Jev Decision Index or Artificial Analysis Decision Index.
 
 # Ranking models: methodology {#sec-index}
 
-I test six decision models: [Decider v1.2](https://openrouter.ai/perplexity/pplx-decider-v1.2), [Decider Flash v1.2](https://openrouter.ai/perplexity/pplx-decider-flash-v1.2), [Drex v2.0](https://openrouter.ai/nace-ai/drex-v2.0), [Clef](https://openrouter.ai/cloudflare/clef) (Cloudflare), [Jev 1.14](https://openrouter.ai/typesafe/jev-1.14), and [GPT-6 Luna Decisions](https://openrouter.ai/openai/gpt-6-luna-decisions). Two generative models, accessed through the Anthropic API, are reference points: [Claude Haiku 5.5 and Claude Sonnet 5.5](https://platform.claude.com/docs/en/about-claude/models/overview).
+I test six decision models: [Decider v1.2](https://openrouter.ai/perplexity/pplx-decider-v1.2), [Decider Flash v1.2](https://openrouter.ai/perplexity/pplx-decider-flash-v1.2), [Drex v2.0](https://openrouter.ai/nace-ai/drex-v2.0), [Clef](https://openrouter.ai/cloudflare/clef) (Cloudflare), [Jev 1.14](https://openrouter.ai/typesafe/jev-1.14), and [GPT-6 Luna Decisions](https://openrouter.ai/openai/gpt-6-luna-decisions). Two generative models, accessed through the Anthropic API, are reference points: [Claude Haiku 5.5 and Claude Sonnet 5.5](https://platform.claude.com/docs/en/about-claude/models/overview). Two more reference points are the open generative models that Decider and Drex are fine-tuned from, according to their Hugging Face model cards: [Qwen3.8-27B](https://openrouter.ai/qwen/qwen3.8-27b) for Decider and [Qwen3.6-35B-A3B](https://openrouter.ai/qwen/qwen3.6-35b-a3b) for Drex, accessed through OpenRouter with reasoning turned off. @sec-bases compares each decision model with its base.
 
 The target for each question in this benchmark is the share of respondents who chose each option.
 For example, here is a question answered by 6,149 people in the group described as "You are from
@@ -266,9 +269,9 @@ little or none of the way from a uniform guess, and three of them, Clef, Jev, an
 
 ```{python}
 #| label: fig-results
-#| fig-cap: "Brier index of each decision model, with the share sentence, on all 13,510 SimBench questions, with Claude Sonnet 5.5 and Haiku 5.5 (blue, top) for reference. Lines are 95% intervals from a bootstrap that resamples questions. 0 is a uniform guess and 100 the group's true answer shares."
-#| fig-alt: "Dot plot of the Brier index. Claude Sonnet 5.5 (about 49) and Claude Haiku 5.5 (about 34) are at the top in blue. Below them, three decision models score 11 to 24 and three score below 0, down to −78. A grey line at 0 marks a uniform guess."
-rows = [S, H] + SETUPS
+#| fig-cap: "Brier index of each decision model, with the share sentence, on all 13,510 SimBench questions, with Claude Sonnet 5.5, Claude Haiku 5.5, and the open models that Decider and Drex are fine-tuned from (blue, top) for reference. Lines are 95% intervals from a bootstrap that resamples questions. 0 is a uniform guess and 100 the group's true answer shares."
+#| fig-alt: "Dot plot of the Brier index. At the top in blue: Claude Sonnet 5.5 (about 49), Claude Haiku 5.5 (about 34), Qwen3.8-27B, the base of Decider (about 14), and Qwen3.6-35B-A3B, the base of Drex (about −21). Below them, three decision models score 11 to 24 and three score below 0, down to −78. A grey line at 0 marks a uniform guess."
+rows = [S, H, *BASES] + SETUPS
 df = rows_frame(rows).assign(value=[alt.loc[k, "brier"] for k in rows],
                              lo=[interval(k)[0] for k in rows], hi=[interval(k)[1] for k in rows])
 df["Model"] = df.label
@@ -276,7 +279,7 @@ df["Index"] = df.value.map(num)
 df["95% interval"] = [ci_text(a, b) for a, b in zip(df.lo, df.hi)]
 df["Cost"] = [usd(k) for k in rows]
 finish("results", dot_chart(df, INDEX_TITLE, tooltip=["Model:N", "Index:N", "95% interval:N", "Cost:N"]),
-       description='Dot plot of the Brier index. Claude Sonnet 5.5 (about 49) and Claude Haiku 5.5 (about 34) are at the top in blue. Below them, three decision models score 11 to 24 and three score below 0, down to −78. A grey line at 0 marks a uniform guess.')
+       description='Dot plot of the Brier index. At the top in blue: Claude Sonnet 5.5 (about 49), Claude Haiku 5.5 (about 34), Qwen3.8-27B, the base of Decider (about 14), and Qwen3.6-35B-A3B, the base of Drex (about −21). Below them, three decision models score 11 to 24 and three score below 0, down to −78. A grey line at 0 marks a uniform guess.')
 ```
 
 **The best-performing models sit one step below Haiku.** Their gap to Haiku is smaller than Haiku's gap to
@@ -678,6 +681,105 @@ loosely, and a forecaster who knows less should stay even closer to a uniform gu
 three, by contrast, are more confident than the groups, at
 `{python} conf_range(WEAK3)`.
 
+## Decider and Drex mostly improve on their base models' calibration {#sec-bases}
+
+```{python}
+QD, QX = "qwen3.8-27b", "qwen3.6-35b-a3b"
+
+
+def lohi(metric, comparison):
+    r = altb[(altb.metric == metric) & (altb.comparison == comparison)].iloc[0]
+    return r.lo, r.hi
+
+
+def diff(metric, a, b, digits=1):
+    """Difference a minus b with its 95% interval, as text."""
+    lo, hi = lohi(metric, f"{a} - {b}")
+    est = alt.loc[a, metric] - alt.loc[b, metric]
+    return f"{num(est, digits)} (95% interval {num(lo, digits)} to {num(hi, digits)})"
+
+
+def level(metric, comparison):
+    lo, hi = lohi(metric, comparison)
+    return lo < 0 < hi
+
+
+# Decider: ahead of its base as given (question only), level with it once both are rescaled.
+assert lohi("brier", f"decider-v1.2 - {QD}")[0] > 0
+assert level("brier", f"decider-v1.2-share - {QD}")
+assert level("brier_honest", f"decider-v1.2 - {QD}")
+assert level("r_all", f"decider-v1.2 - {QD}")
+# Drex: ahead of its base as given and rescaled, with higher resolution.
+assert alt.loc[QX, "brier"] < 0
+assert all(lohi(m, f"drex-v2.0-share - {QX}")[0] > 0 for m in ("brier", "brier_honest", "r_all"))
+assert sorted(alt.loc[SETUPS + [QX], "beta_choice"].sort_values().index[:3]) == sorted(
+    ["gpt-6-luna-decisions-share", "jev-1.14-share", QX])
+# Neither base reaches Haiku, even rescaled.
+assert all(lohi("brier_honest", f"{H} - {b}")[0] > 0 for b in BASES)
+```
+
+Decider and Drex are fine-tuned from open generative models: Qwen3.8-27B for Decider and
+Qwen3.6-35B-A3B for Drex. Running the two bases on the same questions shows what the fine-tuning
+adds. The bases got SimBench's verbalized prompt, the one Claude gets, with reasoning turned off
+(@sec-prompts), so the wording differs as well as the training. To bracket the wording,
+@tbl-bases shows each decision model both with the share sentence and with the question only.
+Decider Flash is left out, because its base, Qwen3.5-4B, isn't on OpenRouter.
+
+```{python}
+#| label: tbl-bases
+#| tbl-cap: "Each decision model next to the open model it is fine-tuned from, on all 13,510 questions. Honest rescaling, calibration slope, and resolution as in @fig-recal and @fig-calibration. Brackets are 95% intervals from the question bootstrap. The base models get SimBench's verbalized prompt with reasoning off; the decision models get the question only or the question with the share sentence."
+
+
+def cell(metric, k, digits):
+    lo, hi = lohi(metric, k)
+    return f"{num(alt.loc[k, metric], digits)} [{ci_text(lo, hi, digits)}]"
+
+
+base_rows = [QD, "decider-v1.2", "decider-v1.2-share", QX, "drex-v2.0", "drex-v2.0-share"]
+Markdown(pd.DataFrame([
+    {"Model": NAMES[k] + (", share sentence" if k.endswith("-share") else ""),
+     "Index": cell("brier", k, 1),
+     "Honestly rescaled": cell("brier_honest", k, 1),
+     "Calibration slope": cell("beta_choice", k, 2),
+     "Resolution": cell("r_all", k, 2)}
+    for k in base_rows
+]).to_markdown(index=False, disable_numparse=True, colalign=["left"] + ["right"] * 4))
+```
+
+**Decider's gain over its base is calibration.**
+
+- Asked the question only, Decider scores `{python} num(alt.loc["decider-v1.2", "brier"])`
+  and its base `{python} num(alt.loc[QD, "brier"])`, a difference of
+  `{python} diff("brier", "decider-v1.2", QD)`. With the share sentence, Decider is level with
+  its base: `{python} diff("brier", "decider-v1.2-share", QD)`.
+- Its calibration slope is closer to 1, `{python} v("beta_choice", "decider-v1.2")` against
+  `{python} v("beta_choice", QD)`.
+- Rescaled honestly, the two are level, a difference of
+  `{python} diff("brier_honest", "decider-v1.2", QD)`, and so is their resolution,
+  `{python} diff("r_all", "decider-v1.2", QD, 3)`. On these questions, rescaling the base's
+  answers by one number gets as close to the groups' shares as Decider does.
+
+**Drex improves on a badly overconfident base.**
+
+- Qwen3.6-35B-A3B scores `{python} num(alt.loc[QX, "brier"])`, worse than a uniform guess. Its
+  calibration slope, `{python} v("beta_choice", QX)`, is lower than any decision model's except
+  Jev's and Luna's.
+- Drex with the share sentence scores `{python} num(alt.loc["drex-v2.0-share", "brier"])`, a gain
+  of `{python} diff("brier", "drex-v2.0-share", QX)`.
+- Most of that gain is calibration, but not all. Rescaled honestly, Drex still leads its base by
+  `{python} diff("brier_honest", "drex-v2.0-share", QX)`, and its resolution is higher by
+  `{python} diff("r_all", "drex-v2.0-share", QX, 3)`.
+
+**Neither base reaches Haiku, even rescaled.** Rescaled honestly, Haiku leads Qwen3.8-27B by
+`{python} diff("brier_honest", H, QD)` and Qwen3.6-35B-A3B by
+`{python} diff("brier_honest", H, QX)`.
+
+**The bases cost more to run here than their decision models.** All 13,510 questions cost about
+`{python} usd(QD)` for Qwen3.8-27B and `{python} usd(QX)` for Qwen3.6-35B-A3B, against
+`{python} usd("decider-v1.2-share")` for Decider and `{python} usd("drex-v2.0-share")` for Drex.
+The run files don't record the bases' cost per request, so these totals come from the API key's
+daily spend on OpenRouter and are approximate.
+
 ## The gap is in opinion surveys
 
 ```{python}
@@ -835,6 +937,12 @@ points lower, but it still assumes the new questions resemble SimBench's. The co
 are half the standard price. The best-of-six comparison on each dataset flatters the decision
 models, and its intervals ignore the selection. Refused questions count as a uniform guess, which
 pulls a model that refuses often toward 0.
+
+**The base models are what OpenRouter served.** The Qwen3.8-27B and Qwen3.6-35B-A3B runs used
+whichever provider OpenRouter routed each request to, and providers can serve different
+quantizations of the same weights. The decision models' own model cards name these bases, but I
+can't check that the decision models served through OpenRouter are built on these exact weights.
+Each base was run once, with one prompt.
 
 **The scope is SimBench.** @sec-extrapolation explains why the results may not carry over to other
 benchmarks. Its questions are multiple-choice. The between-group test covers only its five opinion
@@ -1078,6 +1186,13 @@ Replace X with your estimated percentages for each option.
 
 The answer is constrained to that JSON format with structured outputs (one integer per option), at
 effort `low` with a 4,096-token limit. I divide the percentages by their sum.
+
+**Base models.** Qwen3.8-27B and Qwen3.6-35B-A3B get the same system prompt and verbalized user
+prompt as Claude, through OpenRouter's chat completions API. Both think before answering by
+default, so every request sends `"reasoning": {"enabled": false}`. The answer is constrained to
+the same JSON format with a JSON schema, with a 100-token limit. The first attempt uses a
+temperature of 0.0001, as in SimBench's code; if the answer can't be parsed, up to four retries
+sample at temperature 1. I divide the percentages by their sum.
 
 ## The ranking is clear on SimBench's datasets, but not beyond them {#sec-extrapolation}
 

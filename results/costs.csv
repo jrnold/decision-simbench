@@ -1,19 +1,16 @@
 run,records,cost_usd,no_cost,source
-ablation/attr-removed-claude-haiku-5-5,852,0.0,852,OpenRouter usage.cost
 ablation/attr-removed-clef,852,0.0445,0,OpenRouter usage.cost
 ablation/attr-removed-decider-flash-v1.2,852,0.0015,0,OpenRouter usage.cost
 ablation/attr-removed-decider-v1.2,852,0.003,0,OpenRouter usage.cost
 ablation/attr-removed-drex-v2.0,852,0.0055,0,OpenRouter usage.cost
 ablation/attr-removed-gpt-6-luna-decisions,852,0.0166,6,OpenRouter usage.cost
 ablation/attr-removed-jev-1.14,852,0.0147,0,OpenRouter usage.cost
-ablation/attr-shuffled-claude-haiku-5-5,852,0.0,852,OpenRouter usage.cost
 ablation/attr-shuffled-clef,852,0.0467,0,OpenRouter usage.cost
 ablation/attr-shuffled-decider-flash-v1.2,852,0.0016,0,OpenRouter usage.cost
 ablation/attr-shuffled-decider-v1.2,852,0.0031,0,OpenRouter usage.cost
 ablation/attr-shuffled-drex-v2.0,852,0.0061,0,OpenRouter usage.cost
 ablation/attr-shuffled-gpt-6-luna-decisions,852,0.0175,4,OpenRouter usage.cost
 ablation/attr-shuffled-jev-1.14,852,0.0151,0,OpenRouter usage.cost
-ablation/no-description-claude-haiku-5-5,6343,0.0,6343,OpenRouter usage.cost
 ablation/no-description-clef,6343,0.3003,0,OpenRouter usage.cost
 ablation/no-description-decider-flash-v1.2,6343,0.0096,0,OpenRouter usage.cost
 ablation/no-description-decider-v1.2,6343,0.0191,0,OpenRouter usage.cost
@@ -66,3 +63,5 @@ batch/claude-sonnet-5-5-suite,13510,10.2,0,recorded at run time
 batch/claude-sonnet-5-5,2500,1.97,0,recorded at run time
 batch/claude-haiku-5-5-suite,13510,0.51,0,recorded at run time
 batch/claude-haiku-5-5,2500,0.1,0,recorded at run time
+generative/qwen3.8-27b-noreason,13510,1.21,0,OpenRouter key daily spend counter
+generative/qwen3.6-35b-a3b-noreason,13510,0.73,0,OpenRouter key daily spend counter

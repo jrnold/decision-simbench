@@ -38,6 +38,8 @@ RUNS = {
     "decider-flash-v1.2-share": "decision-share/decider-flash-v1.2",
     "drex-v2.0-share": "decision-share/drex-v2.0",
     "gpt-6-luna-decisions-share": "decision-share/gpt-6-luna-decisions",
+    "qwen3.8-27b": "generative/qwen3.8-27b-noreason",
+    "qwen3.6-35b-a3b": "generative/qwen3.6-35b-a3b-noreason",
 }
 SCORES = {k: f"{k}-suite-full" if k.startswith("claude") else f"{k}-full" for k in RUNS}
 DIFFS = [
@@ -55,6 +57,8 @@ DIFFS = [
     ("decider-flash-v1.2-share", "decider-flash-v1.2"),
     ("drex-v2.0-share", "drex-v2.0"),
     ("gpt-6-luna-decisions-share", "gpt-6-luna-decisions"),
+    ("decider-v1.2", "qwen3.8-27b"),
+    ("drex-v2.0", "qwen3.6-35b-a3b"),
 ]
 B = 2000
 SEED = 20261114

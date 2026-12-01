@@ -13,6 +13,8 @@ brier,jev-1.14,-126.42,-95.52
 brier,jev-1.14-share,-45.03,-26.06
 brier,gpt-6-luna-decisions,-103.44,-78.25
 brier,gpt-6-luna-decisions-share,-94.33,-66.35
+brier,qwen3.8-27b,5.79,19.14
+brier,qwen3.6-35b-a3b,-34.34,-12.61
 brier,claude-sonnet-5-5 - claude-haiku-5-5,12.34,18.96
 brier,claude-haiku-5-5 - decider-v1.2,6.14,15.1
 brier,decider-v1.2 - drex-v2.0-share,-3.8,3.13
@@ -22,6 +24,10 @@ brier,decider-v1.2-share - decider-v1.2,-15.22,-7.8
 brier,decider-flash-v1.2-share - decider-flash-v1.2,8.33,13.64
 brier,drex-v2.0-share - drex-v2.0,5.71,12.98
 brier,clef-share - clef,-2.63,1.74
+brier,decider-v1.2 - qwen3.8-27b,4.51,15.2
+brier,decider-v1.2-share - qwen3.8-27b,-8.82,5.37
+brier,drex-v2.0 - qwen3.6-35b-a3b,30.21,43.21
+brier,drex-v2.0-share - qwen3.6-35b-a3b,37.65,54.88
 brier,claude-haiku-5-5 - decider-v1.2-share,17.16,27.75
 brier,claude-haiku-5-5 - drex-v2.0,13.75,26.7
 brier,claude-haiku-5-5 - drex-v2.0-share,5.28,15.64
@@ -33,6 +39,8 @@ brier,claude-haiku-5-5 - jev-1.14,130.14,158.57
 brier,claude-haiku-5-5 - jev-1.14-share,61.28,76.98
 brier,claude-haiku-5-5 - gpt-6-luna-decisions,112.41,136.51
 brier,claude-haiku-5-5 - gpt-6-luna-decisions-share,101.13,125.74
+brier,claude-haiku-5-5 - qwen3.8-27b,15.06,26.76
+brier,claude-haiku-5-5 - qwen3.6-35b-a3b,46.57,67.52
 brier_re,claude-sonnet-5-5,50.24,57.23
 brier_re,claude-haiku-5-5,35.91,44.54
 brier_re,decider-v1.2,22.33,30.26
@@ -47,6 +55,8 @@ brier_re,jev-1.14,-119.57,-88.49
 brier_re,jev-1.14-share,-38.96,-20.43
 brier_re,gpt-6-luna-decisions,-100.27,-75.17
 brier_re,gpt-6-luna-decisions-share,-87.66,-60.0
+brier_re,qwen3.8-27b,15.7,28.54
+brier_re,qwen3.6-35b-a3b,-27.24,-6.13
 brier_re,claude-sonnet-5-5 - claude-haiku-5-5,10.63,16.75
 brier_re,claude-haiku-5-5 - decider-v1.2,9.8,18.39
 brier_re,decider-v1.2 - drex-v2.0-share,-4.14,2.66
@@ -56,6 +66,10 @@ brier_re,decider-v1.2-share - decider-v1.2,-14.34,-7.05
 brier_re,decider-flash-v1.2-share - decider-flash-v1.2,6.6,11.92
 brier_re,drex-v2.0-share - drex-v2.0,4.71,11.79
 brier_re,clef-share - clef,-3.59,0.6
+brier_re,decider-v1.2 - qwen3.8-27b,-1.37,8.64
+brier_re,decider-v1.2-share - qwen3.8-27b,-13.95,-0.66
+brier_re,drex-v2.0 - qwen3.6-35b-a3b,28.59,41.24
+brier_re,drex-v2.0-share - qwen3.6-35b-a3b,34.76,51.56
 brier_re,claude-haiku-5-5 - decider-v1.2-share,20.2,30.24
 brier_re,claude-haiku-5-5 - drex-v2.0,15.9,28.53
 brier_re,claude-haiku-5-5 - drex-v2.0-share,8.9,18.47
@@ -67,6 +81,8 @@ brier_re,claude-haiku-5-5 - jev-1.14,130.32,158.22
 brier_re,claude-haiku-5-5 - jev-1.14-share,62.9,78.22
 brier_re,claude-haiku-5-5 - gpt-6-luna-decisions,116.19,140.42
 brier_re,claude-haiku-5-5 - gpt-6-luna-decisions-share,102.35,126.9
+brier_re,claude-haiku-5-5 - qwen3.8-27b,12.47,23.85
+brier_re,claude-haiku-5-5 - qwen3.6-35b-a3b,47.03,67.54
 brier_gain,claude-sonnet-5-5,10.22,11.56
 brier_gain,claude-haiku-5-5,7.68,9.01
 brier_gain,decider-v1.2,6.16,7.42
@@ -81,6 +97,8 @@ brier_gain,jev-1.14,-9.3,-6.96
 brier_gain,jev-1.14-share,0.16,1.82
 brier_gain,gpt-6-luna-decisions,-10.1,-7.23
 brier_gain,gpt-6-luna-decisions-share,-5.6,-3.32
+brier_gain,qwen3.8-27b,5.46,6.94
+brier_gain,qwen3.6-35b-a3b,-0.14,1.9
 brier_gain,claude-sonnet-5-5 - claude-haiku-5-5,2.16,2.93
 brier_gain,claude-haiku-5-5 - decider-v1.2,1.05,2.06
 brier_gain,decider-v1.2 - drex-v2.0-share,-0.76,0.24
@@ -90,6 +108,10 @@ brier_gain,decider-v1.2-share - decider-v1.2,-2.0,-1.03
 brier_gain,decider-flash-v1.2-share - decider-flash-v1.2,1.17,1.8
 brier_gain,drex-v2.0-share - drex-v2.0,0.64,1.36
 brier_gain,clef-share - clef,-0.24,0.24
+brier_gain,decider-v1.2 - qwen3.8-27b,0.05,1.14
+brier_gain,decider-v1.2-share - qwen3.8-27b,-1.75,-0.2
+brier_gain,drex-v2.0 - qwen3.6-35b-a3b,4.49,5.95
+brier_gain,drex-v2.0-share - qwen3.6-35b-a3b,5.37,7.03
 brier_gain,claude-haiku-5-5 - decider-v1.2-share,2.43,3.76
 brier_gain,claude-haiku-5-5 - drex-v2.0,1.69,2.95
 brier_gain,claude-haiku-5-5 - drex-v2.0-share,0.73,1.93
@@ -101,6 +123,8 @@ brier_gain,claude-haiku-5-5 - jev-1.14,15.47,17.57
 brier_gain,claude-haiku-5-5 - jev-1.14-share,6.83,7.97
 brier_gain,claude-haiku-5-5 - gpt-6-luna-decisions,15.58,18.46
 brier_gain,claude-haiku-5-5 - gpt-6-luna-decisions-share,11.96,13.74
+brier_gain,claude-haiku-5-5 - qwen3.8-27b,1.58,2.74
+brier_gain,claude-haiku-5-5 - qwen3.6-35b-a3b,6.6,8.37
 ig,claude-sonnet-5-5,50.22,56.97
 ig,claude-haiku-5-5,35.53,42.03
 ig,decider-v1.2,29.15,33.89
@@ -115,6 +139,8 @@ ig,jev-1.14,6.75,9.03
 ig,jev-1.14-share,8.45,10.88
 ig,gpt-6-luna-decisions,3.51,6.48
 ig,gpt-6-luna-decisions-share,4.82,7.74
+ig,qwen3.8-27b,25.39,30.34
+ig,qwen3.6-35b-a3b,10.36,15.08
 ig,claude-sonnet-5-5 - claude-haiku-5-5,12.44,17.05
 ig,claude-haiku-5-5 - decider-v1.2,4.48,10.16
 ig,decider-v1.2 - drex-v2.0-share,-1.41,2.94
@@ -124,6 +150,10 @@ ig,decider-v1.2-share - decider-v1.2,-6.77,-1.78
 ig,decider-flash-v1.2-share - decider-flash-v1.2,4.06,6.41
 ig,drex-v2.0-share - drex-v2.0,3.95,6.66
 ig,clef-share - clef,-1.18,0.32
+ig,decider-v1.2 - qwen3.8-27b,1.37,5.9
+ig,decider-v1.2-share - qwen3.8-27b,-3.18,2.01
+ig,drex-v2.0 - qwen3.6-35b-a3b,10.1,15.46
+ig,drex-v2.0-share - qwen3.6-35b-a3b,15.37,20.87
 ig,claude-haiku-5-5 - decider-v1.2-share,8.21,15.03
 ig,claude-haiku-5-5 - drex-v2.0,10.25,16.18
 ig,claude-haiku-5-5 - drex-v2.0-share,5.27,10.55
@@ -135,6 +165,8 @@ ig,claude-haiku-5-5 - jev-1.14,27.72,34.13
 ig,claude-haiku-5-5 - jev-1.14-share,26.18,32.27
 ig,claude-haiku-5-5 - gpt-6-luna-decisions,30.47,37.24
 ig,claude-haiku-5-5 - gpt-6-luna-decisions-share,29.52,36.05
+ig,claude-haiku-5-5 - qwen3.8-27b,7.94,13.98
+ig,claude-haiku-5-5 - qwen3.6-35b-a3b,22.48,29.6
 ig_nats,claude-sonnet-5-5,0.21,0.24
 ig_nats,claude-haiku-5-5,0.15,0.18
 ig_nats,decider-v1.2,0.1,0.13
@@ -149,6 +181,8 @@ ig_nats,jev-1.14,-0.41,-0.35
 ig_nats,jev-1.14-share,-0.15,-0.1
 ig_nats,gpt-6-luna-decisions,-0.46,-0.38
 ig_nats,gpt-6-luna-decisions-share,-0.33,-0.26
+ig_nats,qwen3.8-27b,0.05,0.09
+ig_nats,qwen3.6-35b-a3b,-0.2,-0.13
 ig_nats,claude-sonnet-5-5 - claude-haiku-5-5,0.05,0.07
 ig_nats,claude-haiku-5-5 - decider-v1.2,0.04,0.07
 ig_nats,decider-v1.2 - drex-v2.0-share,-0.02,0.0
@@ -158,6 +192,10 @@ ig_nats,decider-v1.2-share - decider-v1.2,-0.0,0.02
 ig_nats,decider-flash-v1.2-share - decider-flash-v1.2,0.03,0.05
 ig_nats,drex-v2.0-share - drex-v2.0,0.02,0.04
 ig_nats,clef-share - clef,-0.0,0.01
+ig_nats,decider-v1.2 - qwen3.8-27b,0.03,0.06
+ig_nats,decider-v1.2-share - qwen3.8-27b,0.04,0.07
+ig_nats,drex-v2.0 - qwen3.6-35b-a3b,0.24,0.29
+ig_nats,drex-v2.0-share - qwen3.6-35b-a3b,0.26,0.32
 ig_nats,claude-haiku-5-5 - decider-v1.2-share,0.03,0.06
 ig_nats,claude-haiku-5-5 - drex-v2.0,0.06,0.09
 ig_nats,claude-haiku-5-5 - drex-v2.0-share,0.03,0.06
@@ -169,6 +207,8 @@ ig_nats,claude-haiku-5-5 - jev-1.14,0.52,0.58
 ig_nats,claude-haiku-5-5 - jev-1.14-share,0.27,0.31
 ig_nats,claude-haiku-5-5 - gpt-6-luna-decisions,0.55,0.63
 ig_nats,claude-haiku-5-5 - gpt-6-luna-decisions-share,0.44,0.5
+ig_nats,claude-haiku-5-5 - qwen3.8-27b,0.08,0.12
+ig_nats,claude-haiku-5-5 - qwen3.6-35b-a3b,0.3,0.37
 brier_raw,claude-sonnet-5-5,44.66,51.69
 brier_raw,claude-haiku-5-5,29.41,38.26
 brier_raw,decider-v1.2,17.83,25.76
@@ -183,6 +223,8 @@ brier_raw,jev-1.14,-124.99,-94.66
 brier_raw,jev-1.14-share,-44.32,-26.05
 brier_raw,gpt-6-luna-decisions,-102.5,-77.78
 brier_raw,gpt-6-luna-decisions-share,-91.84,-64.64
+brier_raw,qwen3.8-27b,7.01,19.88
+brier_raw,qwen3.6-35b-a3b,-33.24,-11.92
 brier_raw,claude-sonnet-5-5 - claude-haiku-5-5,11.53,17.93
 brier_raw,claude-haiku-5-5 - decider-v1.2,7.43,16.25
 brier_raw,decider-v1.2 - drex-v2.0-share,-3.78,2.99
@@ -192,6 +234,10 @@ brier_raw,decider-v1.2-share - decider-v1.2,-14.37,-7.1
 brier_raw,decider-flash-v1.2-share - decider-flash-v1.2,8.05,13.23
 brier_raw,drex-v2.0-share - drex-v2.0,5.21,12.33
 brier_raw,clef-share - clef,-2.94,1.4
+brier_raw,decider-v1.2 - qwen3.8-27b,2.97,13.14
+brier_raw,decider-v1.2-share - qwen3.8-27b,-9.46,3.99
+brier_raw,drex-v2.0 - qwen3.6-35b-a3b,29.4,42.14
+brier_raw,drex-v2.0-share - qwen3.6-35b-a3b,36.24,53.08
 brier_raw,claude-haiku-5-5 - decider-v1.2-share,17.92,28.05
 brier_raw,claude-haiku-5-5 - drex-v2.0,14.7,27.13
 brier_raw,claude-haiku-5-5 - drex-v2.0-share,6.91,16.68
@@ -203,6 +249,8 @@ brier_raw,claude-haiku-5-5 - jev-1.14,129.74,157.22
 brier_raw,claude-haiku-5-5 - jev-1.14-share,61.84,76.91
 brier_raw,claude-haiku-5-5 - gpt-6-luna-decisions,112.43,136.17
 brier_raw,claude-haiku-5-5 - gpt-6-luna-decisions-share,100.12,124.17
+brier_raw,claude-haiku-5-5 - qwen3.8-27b,14.64,26.08
+brier_raw,claude-haiku-5-5 - qwen3.6-35b-a3b,46.36,66.88
 tv,claude-sonnet-5-5,39.08,42.86
 tv,claude-haiku-5-5,27.61,31.78
 tv,decider-v1.2,20.37,24.54
@@ -217,6 +265,8 @@ tv,jev-1.14,-26.57,-19.01
 tv,jev-1.14-share,-6.19,0.14
 tv,gpt-6-luna-decisions,-23.84,-16.06
 tv,gpt-6-luna-decisions-share,-19.61,-11.43
+tv,qwen3.8-27b,17.7,22.84
+tv,qwen3.6-35b-a3b,4.07,10.2
 tv,claude-sonnet-5-5 - claude-haiku-5-5,9.61,13.04
 tv,claude-haiku-5-5 - decider-v1.2,5.13,9.46
 tv,decider-v1.2 - drex-v2.0-share,-1.14,2.22
@@ -226,6 +276,10 @@ tv,decider-v1.2-share - decider-v1.2,-8.73,-5.03
 tv,decider-flash-v1.2-share - decider-flash-v1.2,1.93,4.21
 tv,drex-v2.0-share - drex-v2.0,1.62,4.07
 tv,clef-share - clef,-1.09,0.45
+tv,decider-v1.2 - qwen3.8-27b,0.1,4.07
+tv,decider-v1.2-share - qwen3.8-27b,-7.38,-2.22
+tv,drex-v2.0 - qwen3.6-35b-a3b,10.0,13.97
+tv,drex-v2.0-share - qwen3.6-35b-a3b,12.32,17.05
 tv,claude-haiku-5-5 - decider-v1.2-share,11.95,16.66
 tv,claude-haiku-5-5 - drex-v2.0,8.23,13.18
 tv,claude-haiku-5-5 - drex-v2.0-share,5.65,10.05
@@ -237,6 +291,8 @@ tv,claude-haiku-5-5 - jev-1.14,49.28,55.91
 tv,claude-haiku-5-5 - jev-1.14-share,30.23,35.28
 tv,claude-haiku-5-5 - gpt-6-luna-decisions,46.06,53.35
 tv,claude-haiku-5-5 - gpt-6-luna-decisions-share,42.03,48.74
+tv,claude-haiku-5-5 - qwen3.8-27b,7.27,11.61
+tv,claude-haiku-5-5 - qwen3.6-35b-a3b,19.72,25.43
 ig_raw,claude-sonnet-5-5,35.39,47.96
 ig_raw,claude-haiku-5-5,20.74,32.56
 ig_raw,decider-v1.2,6.17,16.83
@@ -251,6 +307,8 @@ ig_raw,jev-1.14,-178.2,-137.32
 ig_raw,jev-1.14-share,-82.22,-56.56
 ig_raw,gpt-6-luna-decisions,-171.48,-129.64
 ig_raw,gpt-6-luna-decisions-share,-180.32,-129.25
+ig_raw,qwen3.8-27b,-18.49,-0.93
+ig_raw,qwen3.6-35b-a3b,-103.66,-69.62
 ig_raw,claude-sonnet-5-5 - claude-haiku-5-5,11.31,19.76
 ig_raw,claude-haiku-5-5 - decider-v1.2,9.76,21.9
 ig_raw,decider-v1.2 - drex-v2.0-share,-12.13,-3.87
@@ -260,6 +318,10 @@ ig_raw,decider-v1.2-share - decider-v1.2,-1.84,7.06
 ig_raw,decider-flash-v1.2-share - decider-flash-v1.2,14.12,22.33
 ig_raw,drex-v2.0-share - drex-v2.0,11.0,22.3
 ig_raw,clef-share - clef,1.95,7.1
+ig_raw,decider-v1.2 - qwen3.8-27b,13.22,29.02
+ig_raw,decider-v1.2-share - qwen3.8-27b,14.88,32.1
+ig_raw,drex-v2.0 - qwen3.6-35b-a3b,79.2,99.83
+ig_raw,drex-v2.0-share - qwen3.6-35b-a3b,92.5,118.69
 ig_raw,claude-haiku-5-5 - decider-v1.2-share,7.57,19.24
 ig_raw,claude-haiku-5-5 - drex-v2.0,14.62,35.39
 ig_raw,claude-haiku-5-5 - drex-v2.0-share,1.74,14.65
@@ -271,6 +333,8 @@ ig_raw,claude-haiku-5-5 - jev-1.14,166.41,205.94
 ig_raw,claude-haiku-5-5 - jev-1.14-share,85.73,108.73
 ig_raw,claude-haiku-5-5 - gpt-6-luna-decisions,157.8,196.87
 ig_raw,claude-haiku-5-5 - gpt-6-luna-decisions-share,158.43,205.46
+ig_raw,claude-haiku-5-5 - qwen3.8-27b,28.81,45.67
+ig_raw,claude-haiku-5-5 - qwen3.6-35b-a3b,97.03,131.29
 brier_q,claude-sonnet-5-5,56.83,68.11
 brier_q,claude-haiku-5-5,44.1,55.31
 brier_q,decider-v1.2,35.71,45.8
@@ -285,6 +349,8 @@ brier_q,jev-1.14,-56.31,-33.12
 brier_q,jev-1.14-share,2.49,18.39
 brier_q,gpt-6-luna-decisions,-80.06,-46.91
 brier_q,gpt-6-luna-decisions-share,-32.06,-7.37
+brier_q,qwen3.8-27b,35.75,47.0
+brier_q,qwen3.6-35b-a3b,1.61,18.51
 brier_q,claude-sonnet-5-5 - claude-haiku-5-5,10.4,15.77
 brier_q,claude-haiku-5-5 - decider-v1.2,5.35,12.66
 brier_q,decider-v1.2 - drex-v2.0-share,-0.51,8.17
@@ -294,6 +360,10 @@ brier_q,decider-v1.2-share - decider-v1.2,-24.99,-13.18
 brier_q,decider-flash-v1.2-share - decider-flash-v1.2,5.91,11.83
 brier_q,drex-v2.0-share - drex-v2.0,3.38,9.5
 brier_q,clef-share - clef,-1.14,2.28
+brier_q,decider-v1.2 - qwen3.8-27b,-4.52,2.97
+brier_q,decider-v1.2-share - qwen3.8-27b,-28.39,-11.48
+brier_q,drex-v2.0 - qwen3.6-35b-a3b,15.59,27.34
+brier_q,drex-v2.0-share - qwen3.6-35b-a3b,21.43,34.36
 brier_q,claude-haiku-5-5 - decider-v1.2-share,20.67,35.78
 brier_q,claude-haiku-5-5 - drex-v2.0,13.84,24.83
 brier_q,claude-haiku-5-5 - drex-v2.0-share,7.8,17.67
@@ -305,6 +375,8 @@ brier_q,claude-haiku-5-5 - jev-1.14,82.91,106.21
 brier_q,claude-haiku-5-5 - jev-1.14-share,35.08,44.38
 brier_q,claude-haiku-5-5 - gpt-6-luna-decisions,98.68,129.91
 brier_q,claude-haiku-5-5 - gpt-6-luna-decisions-share,60.39,79.14
+brier_q,claude-haiku-5-5 - qwen3.8-27b,4.69,12.54
+brier_q,claude-haiku-5-5 - qwen3.6-35b-a3b,33.69,47.44
 brier_n,claude-sonnet-5-5,66.18,74.62
 brier_n,claude-haiku-5-5,53.67,62.38
 brier_n,decider-v1.2,37.54,47.98
@@ -319,6 +391,8 @@ brier_n,jev-1.14,-85.39,-60.18
 brier_n,jev-1.14-share,-6.08,8.0
 brier_n,gpt-6-luna-decisions,-90.92,-54.53
 brier_n,gpt-6-luna-decisions-share,-28.07,-8.43
+brier_n,qwen3.8-27b,44.98,54.25
+brier_n,qwen3.6-35b-a3b,11.93,27.03
 brier_n,claude-sonnet-5-5 - claude-haiku-5-5,10.28,14.91
 brier_n,claude-haiku-5-5 - decider-v1.2,12.11,19.26
 brier_n,decider-v1.2 - drex-v2.0-share,-1.01,8.96
@@ -328,6 +402,10 @@ brier_n,decider-v1.2-share - decider-v1.2,-25.01,-15.31
 brier_n,decider-flash-v1.2-share - decider-flash-v1.2,9.55,15.39
 brier_n,drex-v2.0-share - drex-v2.0,3.3,8.98
 brier_n,clef-share - clef,-3.97,-0.13
+brier_n,decider-v1.2 - qwen3.8-27b,-10.94,-3.52
+brier_n,decider-v1.2-share - qwen3.8-27b,-34.27,-21.15
+brier_n,drex-v2.0 - qwen3.6-35b-a3b,7.35,19.17
+brier_n,drex-v2.0-share - qwen3.6-35b-a3b,13.55,25.18
 brier_n,claude-haiku-5-5 - decider-v1.2-share,29.84,41.93
 brier_n,claude-haiku-5-5 - drex-v2.0,20.89,30.85
 brier_n,claude-haiku-5-5 - drex-v2.0-share,15.11,24.13
@@ -339,6 +417,8 @@ brier_n,claude-haiku-5-5 - jev-1.14,119.2,143.05
 brier_n,claude-haiku-5-5 - jev-1.14-share,52.6,62.13
 brier_n,claude-haiku-5-5 - gpt-6-luna-decisions,113.47,147.78
 brier_n,claude-haiku-5-5 - gpt-6-luna-decisions-share,68.85,83.9
+brier_n,claude-haiku-5-5 - qwen3.8-27b,5.2,11.63
+brier_n,claude-haiku-5-5 - qwen3.6-35b-a3b,33.19,44.49
 beta_choice,claude-sonnet-5-5,0.741,0.79
 beta_choice,claude-haiku-5-5,0.666,0.729
 beta_choice,decider-v1.2,0.605,0.659
@@ -353,6 +433,8 @@ beta_choice,jev-1.14,0.226,0.268
 beta_choice,jev-1.14-share,0.365,0.414
 beta_choice,gpt-6-luna-decisions,0.25,0.295
 beta_choice,gpt-6-luna-decisions-share,0.295,0.342
+beta_choice,qwen3.8-27b,0.525,0.593
+beta_choice,qwen3.6-35b-a3b,0.399,0.458
 beta_choice,claude-sonnet-5-5 - claude-haiku-5-5,0.047,0.093
 beta_choice,claude-haiku-5-5 - decider-v1.2,0.033,0.099
 beta_choice,decider-v1.2 - drex-v2.0-share,-0.025,0.019
@@ -362,6 +444,10 @@ beta_choice,decider-v1.2-share - decider-v1.2,-0.076,-0.016
 beta_choice,decider-flash-v1.2-share - decider-flash-v1.2,0.098,0.129
 beta_choice,drex-v2.0-share - drex-v2.0,0.047,0.085
 beta_choice,clef-share - clef,-0.008,0.006
+beta_choice,decider-v1.2 - qwen3.8-27b,0.047,0.098
+beta_choice,decider-v1.2-share - qwen3.8-27b,-0.015,0.065
+beta_choice,drex-v2.0 - qwen3.6-35b-a3b,0.117,0.162
+beta_choice,drex-v2.0-share - qwen3.6-35b-a3b,0.178,0.23
 beta_choice,claude-haiku-5-5 - decider-v1.2-share,0.072,0.153
 beta_choice,claude-haiku-5-5 - drex-v2.0,0.095,0.167
 beta_choice,claude-haiku-5-5 - drex-v2.0-share,0.028,0.1
@@ -373,6 +459,8 @@ beta_choice,claude-haiku-5-5 - jev-1.14,0.419,0.481
 beta_choice,claude-haiku-5-5 - jev-1.14-share,0.279,0.338
 beta_choice,claude-haiku-5-5 - gpt-6-luna-decisions,0.393,0.457
 beta_choice,claude-haiku-5-5 - gpt-6-luna-decisions-share,0.349,0.405
+beta_choice,claude-haiku-5-5 - qwen3.8-27b,0.107,0.171
+beta_choice,claude-haiku-5-5 - qwen3.6-35b-a3b,0.232,0.303
 r_choice,claude-sonnet-5-5,0.715,0.751
 r_choice,claude-haiku-5-5,0.616,0.664
 r_choice,decider-v1.2,0.566,0.604
@@ -387,6 +475,8 @@ r_choice,jev-1.14,0.337,0.39
 r_choice,jev-1.14-share,0.466,0.515
 r_choice,gpt-6-luna-decisions,0.355,0.412
 r_choice,gpt-6-luna-decisions-share,0.447,0.5
+r_choice,qwen3.8-27b,0.56,0.606
+r_choice,qwen3.6-35b-a3b,0.515,0.569
 r_choice,claude-sonnet-5-5 - claude-haiku-5-5,0.076,0.111
 r_choice,claude-haiku-5-5 - decider-v1.2,0.033,0.078
 r_choice,decider-v1.2 - drex-v2.0-share,-0.018,0.015
@@ -396,6 +486,10 @@ r_choice,decider-v1.2-share - decider-v1.2,-0.137,-0.096
 r_choice,decider-flash-v1.2-share - decider-flash-v1.2,-0.002,0.02
 r_choice,drex-v2.0-share - drex-v2.0,0.002,0.027
 r_choice,clef-share - clef,-0.005,0.007
+r_choice,decider-v1.2 - qwen3.8-27b,-0.018,0.021
+r_choice,decider-v1.2-share - qwen3.8-27b,-0.144,-0.085
+r_choice,drex-v2.0 - qwen3.6-35b-a3b,0.011,0.049
+r_choice,drex-v2.0-share - qwen3.6-35b-a3b,0.021,0.067
 r_choice,claude-haiku-5-5 - decider-v1.2-share,0.142,0.203
 r_choice,claude-haiku-5-5 - drex-v2.0,0.044,0.095
 r_choice,claude-haiku-5-5 - drex-v2.0-share,0.029,0.079
@@ -407,6 +501,8 @@ r_choice,claude-haiku-5-5 - jev-1.14,0.251,0.304
 r_choice,claude-haiku-5-5 - jev-1.14-share,0.127,0.172
 r_choice,claude-haiku-5-5 - gpt-6-luna-decisions,0.227,0.286
 r_choice,claude-haiku-5-5 - gpt-6-luna-decisions-share,0.145,0.191
+r_choice,claude-haiku-5-5 - qwen3.8-27b,0.034,0.082
+r_choice,claude-haiku-5-5 - qwen3.6-35b-a3b,0.069,0.129
 rho_choice,claude-sonnet-5-5,0.715,0.751
 rho_choice,claude-haiku-5-5,0.616,0.664
 rho_choice,decider-v1.2,0.566,0.604
@@ -421,6 +517,8 @@ rho_choice,jev-1.14,0.337,0.39
 rho_choice,jev-1.14-share,0.466,0.515
 rho_choice,gpt-6-luna-decisions,0.355,0.412
 rho_choice,gpt-6-luna-decisions-share,0.447,0.5
+rho_choice,qwen3.8-27b,0.56,0.606
+rho_choice,qwen3.6-35b-a3b,0.515,0.569
 rho_choice,claude-sonnet-5-5 - claude-haiku-5-5,0.076,0.111
 rho_choice,claude-haiku-5-5 - decider-v1.2,0.033,0.078
 rho_choice,decider-v1.2 - drex-v2.0-share,-0.018,0.015
@@ -430,6 +528,10 @@ rho_choice,decider-v1.2-share - decider-v1.2,-0.137,-0.096
 rho_choice,decider-flash-v1.2-share - decider-flash-v1.2,-0.002,0.02
 rho_choice,drex-v2.0-share - drex-v2.0,0.002,0.027
 rho_choice,clef-share - clef,-0.005,0.007
+rho_choice,decider-v1.2 - qwen3.8-27b,-0.018,0.021
+rho_choice,decider-v1.2-share - qwen3.8-27b,-0.144,-0.085
+rho_choice,drex-v2.0 - qwen3.6-35b-a3b,0.011,0.049
+rho_choice,drex-v2.0-share - qwen3.6-35b-a3b,0.021,0.067
 rho_choice,claude-haiku-5-5 - decider-v1.2-share,0.142,0.203
 rho_choice,claude-haiku-5-5 - drex-v2.0,0.044,0.095
 rho_choice,claude-haiku-5-5 - drex-v2.0-share,0.029,0.079
@@ -441,6 +543,8 @@ rho_choice,claude-haiku-5-5 - jev-1.14,0.251,0.304
 rho_choice,claude-haiku-5-5 - jev-1.14-share,0.127,0.172
 rho_choice,claude-haiku-5-5 - gpt-6-luna-decisions,0.227,0.286
 rho_choice,claude-haiku-5-5 - gpt-6-luna-decisions-share,0.145,0.191
+rho_choice,claude-haiku-5-5 - qwen3.8-27b,0.034,0.082
+rho_choice,claude-haiku-5-5 - qwen3.6-35b-a3b,0.069,0.129
 spread_choice,claude-sonnet-5-5,0.942,0.976
 spread_choice,claude-haiku-5-5,0.896,0.945
 spread_choice,decider-v1.2,0.904,0.951
@@ -455,6 +559,8 @@ spread_choice,jev-1.14,1.423,1.532
 spread_choice,jev-1.14-share,1.226,1.306
 spread_choice,gpt-6-luna-decisions,1.369,1.454
 spread_choice,gpt-6-luna-decisions-share,1.443,1.533
+spread_choice,qwen3.8-27b,1.01,1.078
+spread_choice,qwen3.6-35b-a3b,1.225,1.311
 spread_choice,claude-sonnet-5-5 - claude-haiku-5-5,0.019,0.058
 spread_choice,claude-haiku-5-5 - decider-v1.2,-0.036,0.019
 spread_choice,decider-v1.2 - drex-v2.0-share,-0.015,0.017
@@ -464,6 +570,10 @@ spread_choice,decider-v1.2-share - decider-v1.2,-0.145,-0.106
 spread_choice,decider-flash-v1.2-share - decider-flash-v1.2,-0.152,-0.134
 spread_choice,drex-v2.0-share - drex-v2.0,-0.099,-0.067
 spread_choice,clef-share - clef,-0.003,0.015
+spread_choice,decider-v1.2 - qwen3.8-27b,-0.141,-0.093
+spread_choice,decider-v1.2-share - qwen3.8-27b,-0.276,-0.211
+spread_choice,drex-v2.0 - qwen3.6-35b-a3b,-0.281,-0.232
+spread_choice,drex-v2.0-share - qwen3.6-35b-a3b,-0.366,-0.312
 spread_choice,claude-haiku-5-5 - decider-v1.2-share,0.094,0.143
 spread_choice,claude-haiku-5-5 - drex-v2.0,-0.126,-0.055
 spread_choice,claude-haiku-5-5 - drex-v2.0-share,-0.036,0.023
@@ -475,6 +585,8 @@ spread_choice,claude-haiku-5-5 - jev-1.14,-0.609,-0.507
 spread_choice,claude-haiku-5-5 - jev-1.14-share,-0.385,-0.309
 spread_choice,claude-haiku-5-5 - gpt-6-luna-decisions,-0.529,-0.45
 spread_choice,claude-haiku-5-5 - gpt-6-luna-decisions-share,-0.605,-0.528
+spread_choice,claude-haiku-5-5 - qwen3.8-27b,-0.156,-0.093
+spread_choice,claude-haiku-5-5 - qwen3.6-35b-a3b,-0.388,-0.307
 r_all,claude-sonnet-5-5,0.715,0.751
 r_all,claude-haiku-5-5,0.616,0.664
 r_all,decider-v1.2,0.566,0.604
@@ -489,6 +601,8 @@ r_all,jev-1.14,0.337,0.39
 r_all,jev-1.14-share,0.466,0.515
 r_all,gpt-6-luna-decisions,0.355,0.412
 r_all,gpt-6-luna-decisions-share,0.447,0.5
+r_all,qwen3.8-27b,0.56,0.606
+r_all,qwen3.6-35b-a3b,0.515,0.569
 r_all,claude-sonnet-5-5 - claude-haiku-5-5,0.076,0.111
 r_all,claude-haiku-5-5 - decider-v1.2,0.033,0.078
 r_all,decider-v1.2 - drex-v2.0-share,-0.018,0.015
@@ -498,6 +612,10 @@ r_all,decider-v1.2-share - decider-v1.2,-0.137,-0.096
 r_all,decider-flash-v1.2-share - decider-flash-v1.2,-0.002,0.02
 r_all,drex-v2.0-share - drex-v2.0,0.002,0.027
 r_all,clef-share - clef,-0.005,0.007
+r_all,decider-v1.2 - qwen3.8-27b,-0.018,0.021
+r_all,decider-v1.2-share - qwen3.8-27b,-0.144,-0.085
+r_all,drex-v2.0 - qwen3.6-35b-a3b,0.011,0.049
+r_all,drex-v2.0-share - qwen3.6-35b-a3b,0.021,0.067
 r_all,claude-haiku-5-5 - decider-v1.2-share,0.142,0.203
 r_all,claude-haiku-5-5 - drex-v2.0,0.044,0.095
 r_all,claude-haiku-5-5 - drex-v2.0-share,0.029,0.079
@@ -509,6 +627,8 @@ r_all,claude-haiku-5-5 - jev-1.14,0.251,0.304
 r_all,claude-haiku-5-5 - jev-1.14-share,0.127,0.172
 r_all,claude-haiku-5-5 - gpt-6-luna-decisions,0.227,0.286
 r_all,claude-haiku-5-5 - gpt-6-luna-decisions-share,0.145,0.191
+r_all,claude-haiku-5-5 - qwen3.8-27b,0.034,0.082
+r_all,claude-haiku-5-5 - qwen3.6-35b-a3b,0.069,0.129
 brier_recal,claude-sonnet-5-5,51.11,56.44
 brier_recal,claude-haiku-5-5,37.94,44.1
 brier_recal,decider-v1.2,32.01,36.45
@@ -523,6 +643,8 @@ brier_recal,jev-1.14,11.36,15.17
 brier_recal,jev-1.14-share,21.76,26.5
 brier_recal,gpt-6-luna-decisions,12.58,16.95
 brier_recal,gpt-6-luna-decisions-share,19.95,25.03
+brier_recal,qwen3.8-27b,31.35,36.7
+brier_recal,qwen3.6-35b-a3b,26.57,32.37
 brier_recal,claude-sonnet-5-5 - claude-haiku-5-5,10.57,15.08
 brier_recal,claude-haiku-5-5 - decider-v1.2,3.97,9.6
 brier_recal,decider-v1.2 - drex-v2.0-share,-2.17,1.79
@@ -532,6 +654,10 @@ brier_recal,decider-v1.2-share - decider-v1.2,-14.21,-10.17
 brier_recal,decider-flash-v1.2-share - decider-flash-v1.2,-0.23,2.09
 brier_recal,drex-v2.0-share - drex-v2.0,0.26,3.09
 brier_recal,clef-share - clef,-0.51,0.83
+brier_recal,decider-v1.2 - qwen3.8-27b,-2.13,2.44
+brier_recal,decider-v1.2-share - qwen3.8-27b,-15.12,-9.16
+brier_recal,drex-v2.0 - qwen3.6-35b-a3b,1.26,5.46
+brier_recal,drex-v2.0-share - qwen3.6-35b-a3b,2.42,7.56
 brier_recal,claude-haiku-5-5 - decider-v1.2-share,15.84,22.42
 brier_recal,claude-haiku-5-5 - drex-v2.0,5.32,11.45
 brier_recal,claude-haiku-5-5 - drex-v2.0-share,3.52,9.74
@@ -543,6 +669,8 @@ brier_recal,claude-haiku-5-5 - jev-1.14,25.05,30.4
 brier_recal,claude-haiku-5-5 - jev-1.14-share,14.42,19.45
 brier_recal,claude-haiku-5-5 - gpt-6-luna-decisions,23.4,29.11
 brier_recal,claude-haiku-5-5 - gpt-6-luna-decisions-share,16.11,21.11
+brier_recal,claude-haiku-5-5 - qwen3.8-27b,4.16,9.99
+brier_recal,claude-haiku-5-5 - qwen3.6-35b-a3b,8.27,15.12
 miscal,claude-sonnet-5-5,3.95,6.31
 miscal,claude-haiku-5-5,5.99,9.73
 miscal,decider-v1.2,9.59,13.85
@@ -557,6 +685,8 @@ miscal,jev-1.14,109.88,138.41
 miscal,jev-1.14-share,51.97,67.78
 miscal,gpt-6-luna-decisions,94.48,116.76
 miscal,gpt-6-luna-decisions-share,91.05,114.7
+miscal,qwen3.8-27b,17.14,25.97
+miscal,qwen3.6-35b-a3b,44.41,61.59
 miscal,claude-sonnet-5-5 - claude-haiku-5-5,-4.25,-1.46
 miscal,claude-haiku-5-5 - decider-v1.2,-6.17,-1.62
 miscal,decider-v1.2 - drex-v2.0-share,-1.49,1.84
@@ -566,6 +696,10 @@ miscal,decider-v1.2-share - decider-v1.2,-2.71,1.26
 miscal,decider-flash-v1.2-share - decider-flash-v1.2,-11.93,-8.32
 miscal,drex-v2.0-share - drex-v2.0,-10.32,-5.25
 miscal,clef-share - clef,-1.03,2.32
+miscal,decider-v1.2 - qwen3.8-27b,-13.14,-6.29
+miscal,decider-v1.2-share - qwen3.8-27b,-14.78,-5.95
+miscal,drex-v2.0 - qwen3.6-35b-a3b,-39.11,-28.26
+miscal,drex-v2.0-share - qwen3.6-35b-a3b,-48.16,-34.54
 miscal,claude-haiku-5-5 - decider-v1.2-share,-5.62,-0.89
 miscal,claude-haiku-5-5 - drex-v2.0,-15.89,-7.68
 miscal,claude-haiku-5-5 - drex-v2.0-share,-6.62,-1.34
@@ -577,6 +711,8 @@ miscal,claude-haiku-5-5 - jev-1.14,-129.84,-102.53
 miscal,claude-haiku-5-5 - jev-1.14-share,-59.34,-45.22
 miscal,claude-haiku-5-5 - gpt-6-luna-decisions,-108.94,-87.34
 miscal,claude-haiku-5-5 - gpt-6-luna-decisions-share,-106.17,-83.95
+miscal,claude-haiku-5-5 - qwen3.8-27b,-17.56,-9.93
+miscal,claude-haiku-5-5 - qwen3.6-35b-a3b,-53.61,-37.46
 brier_honest,claude-sonnet-5-5,50.08,55.69
 brier_honest,claude-haiku-5-5,36.91,43.42
 brier_honest,decider-v1.2,31.02,35.68
@@ -591,6 +727,8 @@ brier_honest,jev-1.14,9.5,13.48
 brier_honest,jev-1.14-share,20.32,25.43
 brier_honest,gpt-6-luna-decisions,11.36,15.85
 brier_honest,gpt-6-luna-decisions-share,18.29,24.0
+brier_honest,qwen3.8-27b,29.76,35.7
+brier_honest,qwen3.6-35b-a3b,25.21,31.76
 brier_honest,claude-sonnet-5-5 - claude-haiku-5-5,10.41,15.15
 brier_honest,claude-haiku-5-5 - decider-v1.2,3.8,9.81
 brier_honest,decider-v1.2 - drex-v2.0-share,-2.54,1.69
@@ -600,6 +738,10 @@ brier_honest,decider-v1.2-share - decider-v1.2,-14.8,-10.37
 brier_honest,decider-flash-v1.2-share - decider-flash-v1.2,-0.34,2.12
 brier_honest,drex-v2.0-share - drex-v2.0,0.24,3.42
 brier_honest,clef-share - clef,-0.42,1.01
+brier_honest,decider-v1.2 - qwen3.8-27b,-2.06,3.05
+brier_honest,decider-v1.2-share - qwen3.8-27b,-15.61,-8.78
+brier_honest,drex-v2.0 - qwen3.6-35b-a3b,1.27,5.72
+brier_honest,drex-v2.0-share - qwen3.6-35b-a3b,2.5,8.01
 brier_honest,claude-haiku-5-5 - decider-v1.2-share,16.01,23.08
 brier_honest,claude-haiku-5-5 - drex-v2.0,5.08,11.75
 brier_honest,claude-haiku-5-5 - drex-v2.0-share,3.19,9.77
@@ -611,6 +753,8 @@ brier_honest,claude-haiku-5-5 - jev-1.14,25.8,31.68
 brier_honest,claude-haiku-5-5 - jev-1.14-share,14.52,20.18
 brier_honest,claude-haiku-5-5 - gpt-6-luna-decisions,23.52,29.56
 brier_honest,claude-haiku-5-5 - gpt-6-luna-decisions-share,16.34,21.79
+brier_honest,claude-haiku-5-5 - qwen3.8-27b,4.31,10.79
+brier_honest,claude-haiku-5-5 - qwen3.6-35b-a3b,7.97,15.63
 miscal_honest,claude-sonnet-5-5,3.14,5.39
 miscal_honest,claude-haiku-5-5,5.3,8.81
 miscal_honest,decider-v1.2,8.83,12.94
@@ -625,6 +769,8 @@ miscal_honest,jev-1.14,108.23,136.44
 miscal_honest,jev-1.14-share,50.87,66.31
 miscal_honest,gpt-6-luna-decisions,93.5,115.72
 miscal_honest,gpt-6-luna-decisions-share,89.99,113.27
+miscal_honest,qwen3.8-27b,16.26,24.21
+miscal_honest,qwen3.6-35b-a3b,43.73,59.84
 miscal_honest,claude-sonnet-5-5 - claude-haiku-5-5,-4.22,-1.57
 miscal_honest,claude-haiku-5-5 - decider-v1.2,-5.99,-1.71
 miscal_honest,decider-v1.2 - drex-v2.0-share,-1.53,1.55
@@ -634,6 +780,10 @@ miscal_honest,decider-v1.2-share - decider-v1.2,-2.92,0.71
 miscal_honest,decider-flash-v1.2-share - decider-flash-v1.2,-11.95,-8.43
 miscal_honest,drex-v2.0-share - drex-v2.0,-9.97,-5.2
 miscal_honest,clef-share - clef,-0.89,2.36
+miscal_honest,decider-v1.2 - qwen3.8-27b,-12.32,-6.34
+miscal_honest,decider-v1.2-share - qwen3.8-27b,-14.46,-6.48
+miscal_honest,drex-v2.0 - qwen3.6-35b-a3b,-38.83,-28.14
+miscal_honest,drex-v2.0-share - qwen3.6-35b-a3b,-47.56,-34.4
 miscal_honest,claude-haiku-5-5 - decider-v1.2-share,-5.07,-0.59
 miscal_honest,claude-haiku-5-5 - drex-v2.0,-15.36,-8.09
 miscal_honest,claude-haiku-5-5 - drex-v2.0-share,-6.28,-1.77
@@ -645,6 +795,8 @@ miscal_honest,claude-haiku-5-5 - jev-1.14,-128.87,-101.78
 miscal_honest,claude-haiku-5-5 - jev-1.14-share,-58.58,-44.95
 miscal_honest,claude-haiku-5-5 - gpt-6-luna-decisions,-108.42,-87.24
 miscal_honest,claude-haiku-5-5 - gpt-6-luna-decisions-share,-105.69,-83.63
+miscal_honest,claude-haiku-5-5 - qwen3.8-27b,-16.61,-9.92
+miscal_honest,claude-haiku-5-5 - qwen3.6-35b-a3b,-52.65,-37.65
 beta_temp_choice,claude-sonnet-5-5,0.673,0.728
 beta_temp_choice,claude-haiku-5-5,0.593,0.661
 beta_temp_choice,decider-v1.2,0.503,0.564
@@ -659,6 +811,8 @@ beta_temp_choice,jev-1.14,0.187,0.214
 beta_temp_choice,jev-1.14-share,0.286,0.321
 beta_temp_choice,gpt-6-luna-decisions,0.19,0.222
 beta_temp_choice,gpt-6-luna-decisions-share,0.213,0.25
+beta_temp_choice,qwen3.8-27b,0.421,0.493
+beta_temp_choice,qwen3.6-35b-a3b,0.255,0.304
 beta_temp_choice,claude-sonnet-5-5 - claude-haiku-5-5,0.048,0.101
 beta_temp_choice,claude-haiku-5-5 - decider-v1.2,0.057,0.132
 beta_temp_choice,decider-v1.2 - drex-v2.0-share,-0.022,0.021
@@ -668,6 +822,10 @@ beta_temp_choice,decider-v1.2-share - decider-v1.2,-0.013,0.048
 beta_temp_choice,decider-flash-v1.2-share - decider-flash-v1.2,0.136,0.171
 beta_temp_choice,drex-v2.0-share - drex-v2.0,0.051,0.086
 beta_temp_choice,clef-share - clef,0.002,0.014
+beta_temp_choice,decider-v1.2 - qwen3.8-27b,0.043,0.11
+beta_temp_choice,decider-v1.2-share - qwen3.8-27b,0.049,0.134
+beta_temp_choice,drex-v2.0 - qwen3.6-35b-a3b,0.162,0.21
+beta_temp_choice,drex-v2.0-share - qwen3.6-35b-a3b,0.226,0.281
 beta_temp_choice,claude-haiku-5-5 - decider-v1.2-share,0.037,0.12
 beta_temp_choice,claude-haiku-5-5 - drex-v2.0,0.125,0.203
 beta_temp_choice,claude-haiku-5-5 - drex-v2.0-share,0.057,0.133
@@ -679,6 +837,8 @@ beta_temp_choice,claude-haiku-5-5 - jev-1.14,0.395,0.456
 beta_temp_choice,claude-haiku-5-5 - jev-1.14-share,0.294,0.353
 beta_temp_choice,claude-haiku-5-5 - gpt-6-luna-decisions,0.389,0.452
 beta_temp_choice,claude-haiku-5-5 - gpt-6-luna-decisions-share,0.366,0.425
+beta_temp_choice,claude-haiku-5-5 - qwen3.8-27b,0.136,0.205
+beta_temp_choice,claude-haiku-5-5 - qwen3.6-35b-a3b,0.312,0.38
 brier_temp,claude-sonnet-5-5,50.94,56.64
 brier_temp,claude-haiku-5-5,38.28,44.27
 brier_temp,decider-v1.2,32.53,36.84
@@ -693,6 +853,8 @@ brier_temp,jev-1.14,18.06,22.2
 brier_temp,jev-1.14-share,26.0,30.85
 brier_temp,gpt-6-luna-decisions,17.26,21.87
 brier_temp,gpt-6-luna-decisions-share,22.36,28.28
+brier_temp,qwen3.8-27b,31.17,36.28
+brier_temp,qwen3.6-35b-a3b,26.86,32.16
 brier_temp,claude-sonnet-5-5 - claude-haiku-5-5,10.48,14.92
 brier_temp,claude-haiku-5-5 - decider-v1.2,3.97,9.45
 brier_temp,decider-v1.2 - drex-v2.0-share,-3.42,0.16
@@ -702,6 +864,10 @@ brier_temp,decider-v1.2-share - decider-v1.2,-13.45,-9.62
 brier_temp,decider-flash-v1.2-share - decider-flash-v1.2,-0.49,1.81
 brier_temp,drex-v2.0-share - drex-v2.0,0.79,3.58
 brier_temp,clef-share - clef,0.36,1.61
+brier_temp,decider-v1.2 - qwen3.8-27b,-1.47,3.29
+brier_temp,decider-v1.2-share - qwen3.8-27b,-13.65,-7.89
+brier_temp,drex-v2.0 - qwen3.6-35b-a3b,2.84,6.67
+brier_temp,drex-v2.0-share - qwen3.6-35b-a3b,4.42,9.16
 brier_temp,claude-haiku-5-5 - decider-v1.2-share,15.06,21.57
 brier_temp,claude-haiku-5-5 - drex-v2.0,4.23,10.54
 brier_temp,claude-haiku-5-5 - drex-v2.0-share,2.32,7.9
@@ -713,6 +879,8 @@ brier_temp,claude-haiku-5-5 - jev-1.14,18.46,23.75
 brier_temp,claude-haiku-5-5 - jev-1.14-share,10.34,15.49
 brier_temp,claude-haiku-5-5 - gpt-6-luna-decisions,18.86,24.46
 brier_temp,claude-haiku-5-5 - gpt-6-luna-decisions-share,13.38,18.81
+brier_temp,claude-haiku-5-5 - qwen3.8-27b,4.77,10.66
+brier_temp,claude-haiku-5-5 - qwen3.6-35b-a3b,8.39,15.37
 miscal_temp,claude-sonnet-5-5,4.01,6.55
 miscal_temp,claude-haiku-5-5,6.08,10.39
 miscal_temp,decider-v1.2,9.92,14.52
@@ -727,6 +895,8 @@ miscal_temp,jev-1.14,116.6,145.28
 miscal_temp,jev-1.14-share,56.24,72.51
 miscal_temp,gpt-6-luna-decisions,99.07,122.09
 miscal_temp,gpt-6-luna-decisions-share,93.82,117.7
+miscal_temp,qwen3.8-27b,16.49,25.82
+miscal_temp,qwen3.6-35b-a3b,44.15,61.92
 miscal_temp,claude-sonnet-5-5 - claude-haiku-5-5,-4.6,-1.46
 miscal_temp,claude-haiku-5-5 - decider-v1.2,-6.62,-1.53
 miscal_temp,decider-v1.2 - drex-v2.0-share,-3.28,0.81
@@ -736,6 +906,10 @@ miscal_temp,decider-v1.2-share - decider-v1.2,-2.2,2.06
 miscal_temp,decider-flash-v1.2-share - decider-flash-v1.2,-12.25,-8.65
 miscal_temp,drex-v2.0-share - drex-v2.0,-9.78,-4.62
 miscal_temp,clef-share - clef,-0.34,3.2
+miscal_temp,decider-v1.2 - qwen3.8-27b,-12.52,-5.57
+miscal_temp,decider-v1.2-share - qwen3.8-27b,-13.7,-4.54
+miscal_temp,drex-v2.0 - qwen3.6-35b-a3b,-38.12,-26.35
+miscal_temp,drex-v2.0-share - qwen3.6-35b-a3b,-46.73,-32.38
 miscal_temp,claude-haiku-5-5 - decider-v1.2-share,-6.74,-1.48
 miscal_temp,claude-haiku-5-5 - drex-v2.0,-16.76,-8.77
 miscal_temp,claude-haiku-5-5 - drex-v2.0-share,-8.45,-2.43
@@ -747,6 +921,8 @@ miscal_temp,claude-haiku-5-5 - jev-1.14,-136.26,-109.76
 miscal_temp,claude-haiku-5-5 - jev-1.14-share,-63.59,-48.99
 miscal_temp,claude-haiku-5-5 - gpt-6-luna-decisions,-113.74,-91.77
 miscal_temp,claude-haiku-5-5 - gpt-6-luna-decisions-share,-108.01,-86.86
+miscal_temp,claude-haiku-5-5 - qwen3.8-27b,-17.38,-8.97
+miscal_temp,claude-haiku-5-5 - qwen3.6-35b-a3b,-53.21,-36.74
 brier_ivw,claude-sonnet-5-5,73.79,76.01
 brier_ivw,claude-haiku-5-5,65.32,68.38
 brier_ivw,decider-v1.2,62.92,65.56
@@ -761,6 +937,8 @@ brier_ivw,jev-1.14,20.32,25.89
 brier_ivw,jev-1.14-share,43.3,47.38
 brier_ivw,gpt-6-luna-decisions,-2.44,5.15
 brier_ivw,gpt-6-luna-decisions-share,8.33,14.34
+brier_ivw,qwen3.8-27b,56.29,60.64
+brier_ivw,qwen3.6-35b-a3b,36.26,43.48
 brier_ivw,claude-sonnet-5-5 - claude-haiku-5-5,6.81,9.29
 brier_ivw,claude-haiku-5-5 - decider-v1.2,1.13,4.07
 brier_ivw,decider-v1.2 - drex-v2.0-share,-3.77,-1.07
@@ -770,6 +948,10 @@ brier_ivw,decider-v1.2-share - decider-v1.2,-5.71,-3.91
 brier_ivw,decider-flash-v1.2-share - decider-flash-v1.2,-1.43,0.07
 brier_ivw,drex-v2.0-share - drex-v2.0,0.92,1.98
 brier_ivw,clef-share - clef,-0.86,0.58
+brier_ivw,decider-v1.2 - qwen3.8-27b,3.8,7.85
+brier_ivw,decider-v1.2-share - qwen3.8-27b,-1.13,3.21
+brier_ivw,drex-v2.0 - qwen3.6-35b-a3b,21.92,28.74
+brier_ivw,drex-v2.0-share - qwen3.6-35b-a3b,23.37,30.23
 brier_ivw,claude-haiku-5-5 - decider-v1.2-share,5.88,8.93
 brier_ivw,claude-haiku-5-5 - drex-v2.0,-0.07,3.25
 brier_ivw,claude-haiku-5-5 - drex-v2.0-share,-1.37,1.77
@@ -781,3 +963,5 @@ brier_ivw,claude-haiku-5-5 - jev-1.14,41.06,46.77
 brier_ivw,claude-haiku-5-5 - jev-1.14-share,19.45,23.69
 brier_ivw,claude-haiku-5-5 - gpt-6-luna-decisions,61.78,69.51
 brier_ivw,claude-haiku-5-5 - gpt-6-luna-decisions-share,52.73,58.6
+brier_ivw,claude-haiku-5-5 - qwen3.8-27b,6.19,10.53
+brier_ivw,claude-haiku-5-5 - qwen3.6-35b-a3b,23.98,30.17

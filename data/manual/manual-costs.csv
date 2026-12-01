@@ -3,3 +3,5 @@ batch/claude-sonnet-5-5-suite,13510,10.20,recorded at run time
 batch/claude-sonnet-5-5,2500,1.97,recorded at run time
 batch/claude-haiku-5-5-suite,13510,0.51,recorded at run time
 batch/claude-haiku-5-5,2500,0.10,recorded at run time
+generative/qwen3.8-27b-noreason,13510,1.21,OpenRouter key daily spend counter
+generative/qwen3.6-35b-a3b-noreason,13510,0.73,OpenRouter key daily spend counter

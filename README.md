@@ -115,9 +115,11 @@ unchanged. The `share` task adds one sentence asking for the group's answer shar
 (`src/simbench_di/router.py`). `uv sync --extra transformers` installs torch and transformers for
 the local engines.
 
-Only `openrouter-decisions` and `batch-claude` produced the runs in the posts. The other engines
-are written against the kit's documented formats and their prompt and parsing code is tested, but
-`http`, `transformers`, and `token-prob-local` have not been run end to end. SimBench is public,
+Only `openrouter-decisions`, `batch-claude`, and `verbalized-chat` produced the runs in the posts.
+`verbalized-chat` ran the two Qwen base models through OpenRouter, with
+`--option 'extra={"reasoning":{"enabled":false}}'` to turn off thinking (stage `run-generative`).
+The other engines are written against the kit's documented formats and their prompt and parsing
+code is tested, but `http`, `transformers`, and `token-prob-local` have not been run end to end. SimBench is public,
 so scores on it say nothing about whether a model saw the data in training.
 
 ## Scoring

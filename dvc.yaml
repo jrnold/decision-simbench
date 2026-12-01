@@ -148,6 +148,23 @@ stages:
         - data/runs/batch/${key}
       frozen: true
 
+  run-generative:
+    foreach: ${generative_models}
+    do:
+      cmd: >-
+        uv run --frozen --env-file .env python -m simbench_di run
+        --engine verbalized-chat --model ${item.model}
+        --option base_url=https://openrouter.ai/api/v1 --option api_key_env=OPENROUTER_API_KEY
+        --option 'extra={"reasoning":{"enabled":false}}' --option max_tokens=${item.max_tokens}
+        --out data/runs/generative/${key}
+      deps:
+        - data/processed/suite/rows.jsonl.gz
+        - src/simbench_di/engines.py
+        - src/simbench_di/generative.py
+      outs:
+        - data/runs/generative/${key}
+      frozen: true
+
   score:
     foreach: ${scores}
     do:
@@ -201,6 +218,8 @@ stages:
       - data/runs/decision-share/decider-flash-v1.2
       - data/runs/decision-share/drex-v2.0
       - data/runs/decision-share/gpt-6-luna-decisions
+      - data/runs/generative/qwen3.8-27b-noreason
+      - data/runs/generative/qwen3.6-35b-a3b-noreason
       - data/processed/suite/rows.jsonl.gz
       - scripts/post_stats.py
     outs:
@@ -237,6 +256,7 @@ stages:
       - data/runs/batch/claude-haiku-5-5-suite
       - data/runs/decision
       - data/runs/decision-share
+      - data/runs/generative
       - data/processed/suite/rows.jsonl.gz
       - scripts/group_resolution.py
       - scripts/alt_scores.py
@@ -255,6 +275,7 @@ stages:
       - data/runs/batch/claude-haiku-5-5-suite
       - data/runs/decision
       - data/runs/decision-share
+      - data/runs/generative
       - data/processed/suite/rows.jsonl.gz
       - scripts/alt_scores.py
       - src/simbench_di/score.py
@@ -283,6 +304,7 @@ stages:
       - data/runs/batch/claude-sonnet-5-5-suite
       - data/runs/batch/claude-haiku-5-5-suite
       - data/runs/decision-share
+      - data/runs/generative
       - data/processed/suite/rows.jsonl.gz
       - data/runs/question-types
       - scripts/calibration_display.py
@@ -355,13 +377,13 @@ stages:
   # Billed cost of every tracked run (scripts/costs.py).
   costs:
     cmd: >-
-      uv run --frozen python scripts/costs.py data/runs data/manual/claude-costs.csv
+      uv run --frozen python scripts/costs.py data/runs data/manual/manual-costs.csv
       results/costs.csv
     deps:
       - data/runs/decision
       - data/runs/decision-share
       - data/runs/repeat
-      - data/manual/claude-costs.csv
+      - data/manual/manual-costs.csv
       - scripts/costs.py
     outs:
       - results/costs.csv:

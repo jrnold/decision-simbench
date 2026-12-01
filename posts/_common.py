@@ -21,6 +21,7 @@ from matplotlib.ticker import FuncFormatter
 
 __all__ = [
     "ALL_SETUPS",
+    "BASES",
     "BEST",
     "BLUE",
     "COST_RUN",
@@ -34,6 +35,7 @@ __all__ = [
     "LIGHT",
     "LOWER",
     "NAMES",
+    "REFERENCE",
     "REF_LINE",
     "RESULTS",
     "ROW",
@@ -109,9 +111,15 @@ NAMES = {
     "decider-flash-v1.2": "Perplexity Decider Flash v1.2, question only",
     "jev-1.14": "Jev 1.14, question only",
     "gpt-6-luna-decisions": "GPT-6 Luna Decisions, question only",
+    "qwen3.8-27b": "Qwen3.8-27B, base of Decider",
+    "qwen3.6-35b-a3b": "Qwen3.6-35B-A3B, base of Drex",
     "human": "Human answers",
 }
 GENERATIVE = {"claude-sonnet-5-5", "claude-haiku-5-5"}
+# Open generative models that two decision models are fine-tuned from, each mapped to that decision
+# model. They get SimBench's verbalized prompt, like Claude, with reasoning turned off.
+BASES = {"qwen3.8-27b": "decider-v1.2", "qwen3.6-35b-a3b": "drex-v2.0"}
+REFERENCE = GENERATIVE | set(BASES)
 DECISION = [
     "decider-v1.2",
     "drex-v2.0",
@@ -176,7 +184,7 @@ altb = pd.read_csv(RESULTS / "alt-bootstrap.csv")
 pairs = pd.read_csv(RESULTS / "pairwise.csv").pivot(
     index="setup", columns="opponent", values="win_rate"
 )
-ALL_SETUPS = [k for k in alt.sort_values("brier", ascending=False).index if k not in GENERATIVE]
+ALL_SETUPS = [k for k in alt.sort_values("brier", ascending=False).index if k not in REFERENCE]
 # Main comparisons: each decision model with the share sentence. The appendix compares prompts.
 SETUPS = [k for k in ALL_SETUPS if k.endswith("-share")]
 SH = {k: f"{k}-share" for k in DECISION}
@@ -236,6 +244,7 @@ COST_RUN = {
     for k in ALL_SETUPS
 }
 COST_RUN |= {S: "batch/claude-sonnet-5-5-suite", H: "batch/claude-haiku-5-5-suite"}
+COST_RUN |= {k: f"generative/{k}-noreason" for k in BASES}
 
 
 def cost(k):
@@ -254,7 +263,7 @@ WIDTH = 7.9
 
 
 def row_label(k):
-    return NAMES[k] + (" (reference)" if k in GENERATIVE else "")
+    return NAMES[k] + (" (reference)" if k in REFERENCE else "")
 
 
 # Figures: Altair (Vega-Lite) with the house theme. `alt` is taken by the scores
@@ -327,15 +336,17 @@ def finish(name, chart, container=True, description=None):
 
 
 def label_color(labels):
-    """Axis label colour: blue for the Claude reference rows, ink otherwise."""
-    refs = [row_label(k) for k in GENERATIVE]
+    """Axis label colour: blue for the reference rows, ink otherwise."""
+    refs = [row_label(k) for k in REFERENCE]
     return vl.condition(
         f"indexof({json.dumps(refs)}, datum.value) >= 0", vl.value(BLUE), vl.value(INK)
     )
 
 
 def kind(k):
-    return "Reference (Claude)" if k in GENERATIVE else "Decision model"
+    if k in GENERATIVE:
+        return "Reference (Claude)"
+    return "Reference (base model)" if k in BASES else "Decision model"
 
 
 def ticks(lo, hi, step, domain=None):
@@ -385,7 +396,10 @@ def x_enc(field, title, lo, hi, step=25, domain=None, values=None, fmt=None, lab
 
 KIND_COLOR = vl.Color(
     "kind:N",
-    scale=vl.Scale(domain=["Reference (Claude)", "Decision model"], range=[BLUE, GREY]),
+    scale=vl.Scale(
+        domain=["Reference (Claude)", "Reference (base model)", "Decision model"],
+        range=[BLUE, BLUE, GREY],
+    ),
     legend=None,
 )
 
@@ -446,7 +460,11 @@ def range_chart(long, x_title, series, refs=(0,), domain=None, step=25, tooltip=
     of (name, shape, filled).
     """
     order = list(dict.fromkeys(long.label))
-    base_color = {"Reference (Claude)": BLUE, "Decision model": GREY}
+    base_color = {
+        "Reference (Claude)": BLUE,
+        "Reference (base model)": BLUE,
+        "Decision model": GREY,
+    }
     filled = {n: f for n, _, f in series}
     long = long.assign(
         strokec=long.kind.map(base_color),

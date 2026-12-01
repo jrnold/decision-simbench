@@ -13,8 +13,9 @@ of two sums over 3 questions and too unstable to carry 1/25 of the index.
    not floored or capped, with equal item weights (`brier`) or random-effects
    weights (`brier_re`); `brier_gain` is the unnormalized `mean D(uniform) - mean D(setup)`.
    The random-effects weight is `1 / (tau2 + v)`, the same for every setup: `v` is the sampling
-   variance of `D` at the setups' mean answer (delta-method term plus `2 tr(Sigma^2)`), and `tau2`
-   the spread of `D` across the benchmark's items beyond it.
+   variance of `D` at the pooled setups' mean answer (delta-method term plus `2 tr(Sigma^2)`), and
+   `tau2` the spread of `D` across the benchmark's items beyond it. The reference setups in
+   `REFERENCE_ONLY` are left out of the mean, so adding one moves no other setup's score.
 2. Information gain over the uniform guess, `IG = log K + sum q log p~`, unbiased at any `n`.
    Skill divides it by the best possible gain, `log K - H`, with `H` the Miller-Madow entropy, and
    is floored at 0 and capped at 1 per benchmark.
@@ -88,8 +89,8 @@ for each setup's paired gap to Claude Haiku 5.5 in index points (`gap_haiku`, `g
 
 `brier_ivw` weights each benchmark's Brier skill by the inverse of its sampling variance instead of
 equally. The variance is the bootstrap variance of the benchmark's skill, and the weight
-`1 / median_m Var(skill_mb)` takes the median over setups so that every setup gets the same
-weights and differences stay paired (`ivw_weight` in `alt-benchmarks.csv`, normalized to sum to
+`1 / median_m Var(skill_mb)` takes the median over the pooled setups so that every setup gets the
+same weights and differences stay paired (`ivw_weight` in `alt-benchmarks.csv`, normalized to sum to
 1). The weights are held fixed in the bootstrap and the jackknife. This is a fixed-effect weighting:
 it is the efficient average only if every benchmark measures the same skill, so it answers "how
 well on the benchmarks SimBench measures precisely", not "how well across kinds of behavior".
@@ -144,7 +145,22 @@ RUNS = {
     "jev-1.14-share": "decision-share/jev-1.14",
     "gpt-6-luna-decisions": "decision/gpt-6-luna-decisions",
     "gpt-6-luna-decisions-share": "decision-share/gpt-6-luna-decisions",
+    # Open base models of two decision models (Decider v1.2, Drex v2.0), with SimBench's verbalized
+    # prompt and reasoning off. Reference points, like the Claude runs.
+    "qwen3.8-27b": "generative/qwen3.8-27b-noreason",
+    "qwen3.6-35b-a3b": "generative/qwen3.6-35b-a3b-noreason",
 }
+# Setups scored like the others but left out of everything shared across setups: the random-effects
+# and inverse-variance weights and the Bradley-Terry fit. Adding one changes no other setup's
+# numbers. Each still gets a win rate, against the pooled setups only, and no rating.
+REFERENCE_ONLY = {"qwen3.8-27b", "qwen3.6-35b-a3b"}
+
+
+def pool():
+    """Mask of the pooled setups in RUNS (callers such as individual_prompt.py replace RUNS)."""
+    return np.array([k not in REFERENCE_ONLY for k in RUNS])
+
+
 DIFFS = [
     ("claude-sonnet-5-5", "claude-haiku-5-5"),
     ("claude-haiku-5-5", "decider-v1.2"),
@@ -155,6 +171,11 @@ DIFFS = [
     ("decider-flash-v1.2-share", "decider-flash-v1.2"),
     ("drex-v2.0-share", "drex-v2.0"),
     ("clef-share", "clef"),
+    # Each decision model against its base model.
+    ("decider-v1.2", "qwen3.8-27b"),
+    ("decider-v1.2-share", "qwen3.8-27b"),
+    ("drex-v2.0", "qwen3.6-35b-a3b"),
+    ("drex-v2.0-share", "qwen3.6-35b-a3b"),
 ]
 DIFFS += [
     ("claude-haiku-5-5", k)
@@ -259,7 +280,7 @@ def brier_d(p, q, n):
 
 def re_weights(p, q, n, track):
     """Random-effects item weights for the Brier skill, shared by every setup."""
-    pbar = p.mean(0)
+    pbar = p[pool()].mean(0)
     e = pbar - q
     # Var of D at the mean answer: the first-order (delta-method) term, which vanishes where the
     # answer meets the observed split, plus 2 tr(Sigma^2), the variance of the noise itself.
@@ -532,7 +553,7 @@ def bootstrap(it, p, w_re, cluster, rng):
             draws[mt].append(v)
         per_bench.append(out["brier"])
     per_bench = np.array(per_bench)  # B x setups x tracks
-    w_ivw = 1 / np.median(per_bench.var(0), axis=0)  # tracks, shared by every setup
+    w_ivw = 1 / np.median(per_bench.var(0)[pool()], axis=0)  # tracks, shared by every setup
     w_ivw = w_ivw / w_ivw.sum()
     draws["brier_ivw"] = list(100 * (per_bench * w_ivw).sum(-1))
     pooled_metrics = (*pooled_metrics, "brier_ivw")
@@ -722,8 +743,11 @@ def main(runs_dir, rows_path, out_dir):
 
     wins = pairwise(it, p, rng)
     games = wins + wins.T
-    rating = bradley_terry(wins)
-    win_rate = wins.sum(1) / games.sum(1)
+    # Ratings and win rates against the pooled setups only (REFERENCE_ONLY).
+    pooled_setups = pool()
+    rating = np.full(len(names), np.nan)
+    rating[pooled_setups] = bradley_terry(wins[np.ix_(pooled_setups, pooled_setups)])
+    win_rate = wins[:, pooled_setups].sum(1) / games[:, pooled_setups].sum(1)
 
     d_all, d_uni = brier_d(p, q, n), brier_d(uniform, q, n)
     cal = pooled_calibration(out)
@@ -754,7 +778,9 @@ def main(runs_dir, rows_path, out_dir):
             "win_rate": win_rate[m],
         }
         summary += [
-            {"setup": nm, "metric": mt, "value": round(float(v), 4)} for mt, v in vals.items()
+            {"setup": nm, "metric": mt, "value": round(float(v), 4)}
+            for mt, v in vals.items()
+            if not (mt == "bt_rating" and np.isnan(v))
         ]
     per_bench = [
         {

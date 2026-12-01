@@ -68,6 +68,15 @@ claude_batch:
   claude-haiku-5-5-suite: {model: claude-haiku-5-5, effort: low, max_tokens: 4096, rows: suite/rows.jsonl.gz}
   claude-sonnet-5-5-suite: {model: claude-sonnet-5-5, effort: low, max_tokens: 4096, rows: suite/rows.jsonl.gz}
 
+# Open generative models through OpenRouter's chat completions, SimBench's verbalized prompt, on
+# the full suite. Qwen3.8-27B is the base of Decider v1.2. Thinking is on by default for Qwen3.8,
+# so reasoning is turned off; without it, answers spend ~2,000 reasoning tokens and often never
+# finish.
+generative_models:
+  qwen3.8-27b-noreason: {model: qwen/qwen3.8-27b, max_tokens: 100}
+  # The base of Drex v2.0.
+  qwen3.6-35b-a3b-noreason: {model: qwen/qwen3.6-35b-a3b, max_tokens: 100}
+
 # Each score is one run scored on one rows file. Decision runs are scored on the full suite and on
 # the sample, so they compare with the Claude runs on the same rows.
 scores:
@@ -84,6 +93,10 @@ scores:
   claude-haiku-5-5-suite-sample: {run: batch/claude-haiku-5-5-suite, rows: sample-2500.jsonl.gz}
   claude-sonnet-5-5-suite-full: {run: batch/claude-sonnet-5-5-suite, rows: suite/rows.jsonl.gz}
   claude-sonnet-5-5-suite-sample: {run: batch/claude-sonnet-5-5-suite, rows: sample-2500.jsonl.gz}
+  qwen3.8-27b-full: {run: generative/qwen3.8-27b-noreason, rows: suite/rows.jsonl.gz}
+  qwen3.8-27b-sample: {run: generative/qwen3.8-27b-noreason, rows: sample-2500.jsonl.gz}
+  qwen3.6-35b-a3b-full: {run: generative/qwen3.6-35b-a3b-noreason, rows: suite/rows.jsonl.gz}
+  qwen3.6-35b-a3b-sample: {run: generative/qwen3.6-35b-a3b-noreason, rows: sample-2500.jsonl.gz}
   jev-1.14-share-full: {run: decision-share/jev-1.14, rows: suite/rows.jsonl.gz}
   jev-1.14-share-sample: {run: decision-share/jev-1.14, rows: sample-2500.jsonl.gz}
   clef-share-full: {run: decision-share/clef, rows: suite/rows.jsonl.gz}

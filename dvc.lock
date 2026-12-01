@@ -638,9 +638,9 @@ stages:
       size: 7223
     - path: data/processed/scores
       hash: md5
-      md5: 42cef7a41e8a0da70908d27a0610f443.dir
-      size: 17303829
-      nfiles: 109
+      md5: ee7894d3413479a702e4c61b943291d3.dir
+      size: 19162823
+      nfiles: 117
     - path: scripts/scores_table.py
       hash: md5
       md5: 034f693006642d2df16db7e8060c2440
@@ -683,6 +683,18 @@ stages:
             rows: suite/rows.jsonl.gz
           claude-sonnet-5-5-suite-sample:
             run: batch/claude-sonnet-5-5-suite
+            rows: sample-2500.jsonl.gz
+          qwen3.8-27b-full:
+            run: generative/qwen3.8-27b-noreason
+            rows: suite/rows.jsonl.gz
+          qwen3.8-27b-sample:
+            run: generative/qwen3.8-27b-noreason
+            rows: sample-2500.jsonl.gz
+          qwen3.6-35b-a3b-full:
+            run: generative/qwen3.6-35b-a3b-noreason
+            rows: suite/rows.jsonl.gz
+          qwen3.6-35b-a3b-sample:
+            run: generative/qwen3.6-35b-a3b-noreason
             rows: sample-2500.jsonl.gz
           jev-1.14-share-full:
             run: decision-share/jev-1.14
@@ -813,12 +825,12 @@ stages:
     outs:
     - path: results/benchmarks.csv
       hash: md5
-      md5: 695ed2eae3cbdd23c2d3316a5d691536
-      size: 124509
+      md5: 5a1e08ff500e31587b498c54c47e8e29
+      size: 133303
     - path: results/scores.csv
       hash: md5
-      md5: a3e435095d02f963dadae26a429a11fc
-      size: 7662
+      md5: a3ba0b0dde5fe4ae9532ba5be40cc11c
+      size: 8235
   ceiling:
     cmd: uv run --frozen --group post python scripts/ceiling.py 
       data/processed/suite/rows.jsonl.gz data/processed/ceiling
@@ -1151,9 +1163,9 @@ stages:
     deps:
     - path: data/processed/scores
       hash: md5
-      md5: 42cef7a41e8a0da70908d27a0610f443.dir
-      size: 17303829
-      nfiles: 109
+      md5: ee7894d3413479a702e4c61b943291d3.dir
+      size: 19162823
+      nfiles: 117
     - path: data/processed/suite/rows.jsonl.gz
       hash: md5
       md5: 0a2a4a6839a971cb41a6ab256201a912
@@ -1228,19 +1240,29 @@ stages:
       md5: 87ce3d57dbc8d83712c9a7d9786773ba.dir
       size: 26940283
       nfiles: 3
+    - path: data/runs/generative/qwen3.6-35b-a3b-noreason
+      hash: md5
+      md5: 995034c8b47bcd770c0a071887b76224.dir
+      size: 17605100
+      nfiles: 4
+    - path: data/runs/generative/qwen3.8-27b-noreason
+      hash: md5
+      md5: ca33d0b837a71cde7a6973ae6c26955b.dir
+      size: 17550610
+      nfiles: 4
     - path: scripts/post_stats.py
       hash: md5
-      md5: e8bc440e34e833c53f40a28641e02f7f
-      size: 6979
+      md5: 5d658f5526c0981b452ed765a5d709e6
+      size: 7170
     outs:
     - path: results/bootstrap.csv
       hash: md5
-      md5: cf3c1cf9e1b6f8ae58605f611baafe04
-      size: 3558
+      md5: 919963e94e817c24ec707ecb83e28167
+      size: 4038
     - path: results/peakedness.csv
       hash: md5
-      md5: 0b6ffecf9ee79e495139eab030fa6c6c
-      size: 664
+      md5: 1621b38066e644976867745eb6fbff0e
+      size: 742
   run-decision-share@decider-flash-v1.2:
     cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
       openrouter-decisions --model perplexity/pplx-decider-flash-v1.2 --option 
@@ -2728,9 +2750,9 @@ stages:
       size: 461843
     - path: data/processed/scores
       hash: md5
-      md5: 42cef7a41e8a0da70908d27a0610f443.dir
-      size: 17303829
-      nfiles: 109
+      md5: ee7894d3413479a702e4c61b943291d3.dir
+      size: 19162823
+      nfiles: 117
     - path: data/runs/decision
       hash: md5
       md5: 3838693f56051db4a4f211912496b3fc.dir
@@ -2787,10 +2809,15 @@ stages:
       md5: 58971f17a84feeddceffacebc00117b2.dir
       size: 166572540
       nfiles: 19
+    - path: data/runs/generative
+      hash: md5
+      md5: e16783f7909aa4767c799e08b7b17cdb.dir
+      size: 35155758
+      nfiles: 9
     - path: scripts/alt_scores.py
       hash: md5
-      md5: f1d88519faf335354ca1fa7ad5f513bc
-      size: 37530
+      md5: 274e3000297b8eebb8664f86eac2e8ae
+      size: 38985
     - path: src/simbench_di/score.py
       hash: md5
       md5: 7ef519dda16bd9fa805032c23daa274b
@@ -2798,40 +2825,40 @@ stages:
     outs:
     - path: results/alt-benchmarks.csv
       hash: md5
-      md5: d8929fce83e026ff09b04b4ff2afe0cf
-      size: 44274
+      md5: 76a59d2ef79d763be9bb9f680b57a2e1
+      size: 50481
     - path: results/alt-bootstrap.csv
       hash: md5
-      md5: 13ab81ba921866a260153a1b15e116d3
-      size: 38473
+      md5: 457368eb3e6d33a1f960ab2e95bf8f7a
+      size: 47563
     - path: results/alt-jackknife-loo.csv
       hash: md5
-      md5: 09e259ed660ee7c4d54afc7e4e75e4c0
-      size: 33483
+      md5: c6ccf3962522835403d7476f349f359a
+      size: 38011
     - path: results/alt-jackknife.csv
       hash: md5
-      md5: ba662bede4993d8b87b3b78fbed9bb99
-      size: 6116
+      md5: 6f523b3b3c1258a544972cd06ac331ff
+      size: 7549
     - path: results/alt-meta.csv
       hash: md5
-      md5: 65c8b0230aa22addfd9d1d06f18f6ddd
-      size: 2577
+      md5: 40483baa868b8ccab8841957efe901e2
+      size: 3172
     - path: results/alt-scores.csv
       hash: md5
-      md5: 9d4684863e08de0c62979f5119a9b3c9
-      size: 13651
+      md5: 285dde3c9f9c9383719de487b39f53bc
+      size: 15414
     - path: results/pairwise.csv
       hash: md5
-      md5: a5a521c9bc4ab01adc8d5b728ed23e49
-      size: 7305
+      md5: 8d37efc3edceaac7274b0b518b501465
+      size: 9499
   costs:
     cmd: uv run --frozen python scripts/costs.py data/runs 
-      data/manual/claude-costs.csv results/costs.csv
+      data/manual/manual-costs.csv results/costs.csv
     deps:
-    - path: data/manual/claude-costs.csv
+    - path: data/manual/manual-costs.csv
       hash: md5
-      md5: d3737cc212efcf8cb44622161cabeed1
-      size: 262
+      md5: fc50f2ed90abc8697ce84b0c3fbc2b4d
+      size: 422
     - path: data/runs/decision
       hash: md5
       md5: 3838693f56051db4a4f211912496b3fc.dir
@@ -2849,13 +2876,13 @@ stages:
       nfiles: 73
     - path: scripts/costs.py
       hash: md5
-      md5: 489a9b377e1301354a69c16636128ae6
-      size: 1904
+      md5: 0097857d6f9f9c087b3be38411afc2af
+      size: 2179
     outs:
     - path: results/costs.csv
       hash: md5
-      md5: 9148d81d27d1542888ea9fc242798ec5
-      size: 4499
+      md5: ec1ed0e4892b64bff50bf74f2dc44b98
+      size: 4438
   group-resolution:
     cmd: uv run --frozen --group post python scripts/group_resolution.py 
       data/runs data/processed/suite/rows.jsonl.gz results
@@ -2884,10 +2911,15 @@ stages:
       md5: 58971f17a84feeddceffacebc00117b2.dir
       size: 166572540
       nfiles: 19
+    - path: data/runs/generative
+      hash: md5
+      md5: e16783f7909aa4767c799e08b7b17cdb.dir
+      size: 35155758
+      nfiles: 9
     - path: scripts/alt_scores.py
       hash: md5
-      md5: f1d88519faf335354ca1fa7ad5f513bc
-      size: 37530
+      md5: 274e3000297b8eebb8664f86eac2e8ae
+      size: 38985
     - path: scripts/group_resolution.py
       hash: md5
       md5: 9713aca2b94e08703a6d5164733ff1ee
@@ -2899,8 +2931,8 @@ stages:
     outs:
     - path: results/group-resolution.csv
       hash: md5
-      md5: aac0839cfca9d9a9ed38b69b749d38a2
-      size: 96574
+      md5: a1ebb7fb20f456df1d050f64eeeaf525
+      size: 110477
   run-decision-individual@jev-1.14:
     cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
       openrouter-decisions --model typesafe/jev-1.14 --option task=individual 
@@ -3040,8 +3072,8 @@ stages:
       nfiles: 19
     - path: scripts/alt_scores.py
       hash: md5
-      md5: f1d88519faf335354ca1fa7ad5f513bc
-      size: 37530
+      md5: 274e3000297b8eebb8664f86eac2e8ae
+      size: 38985
     - path: scripts/individual_prompt.py
       hash: md5
       md5: 445cdc0d36aa1d53fc94819b68b50bca
@@ -3115,6 +3147,11 @@ stages:
       md5: 58971f17a84feeddceffacebc00117b2.dir
       size: 166572540
       nfiles: 19
+    - path: data/runs/generative
+      hash: md5
+      md5: e16783f7909aa4767c799e08b7b17cdb.dir
+      size: 35155758
+      nfiles: 9
     - path: data/runs/question-types
       hash: md5
       md5: e70ccd1345fe9c5f936cdc3e3c31eb84.dir
@@ -3122,8 +3159,8 @@ stages:
       nfiles: 1
     - path: scripts/alt_scores.py
       hash: md5
-      md5: f1d88519faf335354ca1fa7ad5f513bc
-      size: 37530
+      md5: 274e3000297b8eebb8664f86eac2e8ae
+      size: 38985
     - path: scripts/calibration_display.py
       hash: md5
       md5: 2bca06adfcc936777de428663715bd47
@@ -3696,3 +3733,171 @@ stages:
       hash: md5
       md5: fbd2fe6f0264cd89326c584354549f2a
       size: 10124
+  run-generative@qwen3.8-27b-noreason:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      verbalized-chat --model qwen/qwen3.8-27b --option 
+      base_url=https://openrouter.ai/api/v1 --option 
+      api_key_env=OPENROUTER_API_KEY --option 
+      'extra={"reasoning":{"enabled":false}}' --option max_tokens=100 --out 
+      data/runs/generative/qwen3.8-27b-noreason
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/engines.py
+      hash: md5
+      md5: ad9661964ebb25fa31e2e2145d265e0b
+      size: 8252
+    - path: src/simbench_di/generative.py
+      hash: md5
+      md5: 49ba6b3901716ffa6e8eae95d795332b
+      size: 5171
+    outs:
+    - path: data/runs/generative/qwen3.8-27b-noreason
+      hash: md5
+      md5: ca33d0b837a71cde7a6973ae6c26955b.dir
+      size: 17550610
+      nfiles: 4
+  run-generative@qwen3.6-35b-a3b-noreason:
+    cmd: uv run --frozen --env-file .env python -m simbench_di run --engine 
+      verbalized-chat --model qwen/qwen3.6-35b-a3b --option 
+      base_url=https://openrouter.ai/api/v1 --option 
+      api_key_env=OPENROUTER_API_KEY --option 
+      'extra={"reasoning":{"enabled":false}}' --option max_tokens=100 --out 
+      data/runs/generative/qwen3.6-35b-a3b-noreason
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: src/simbench_di/engines.py
+      hash: md5
+      md5: ad9661964ebb25fa31e2e2145d265e0b
+      size: 8252
+    - path: src/simbench_di/generative.py
+      hash: md5
+      md5: 49ba6b3901716ffa6e8eae95d795332b
+      size: 5171
+    outs:
+    - path: data/runs/generative/qwen3.6-35b-a3b-noreason
+      hash: md5
+      md5: 995034c8b47bcd770c0a071887b76224.dir
+      size: 17605100
+      nfiles: 4
+  score@qwen3.8-27b-full:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/generative/qwen3.8-27b-noreason/results.jsonl --rows 
+      data/processed/suite/rows.jsonl.gz --out 
+      data/processed/scores/qwen3.8-27b-full
+    deps:
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/generative/qwen3.8-27b-noreason
+      hash: md5
+      md5: ca33d0b837a71cde7a6973ae6c26955b.dir
+      size: 17550610
+      nfiles: 4
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/qwen3.8-27b-full
+      hash: md5
+      md5: c315f4466e4cffc1a2ed3927a85782d8.dir
+      size: 765317
+      nfiles: 2
+  score@qwen3.8-27b-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/generative/qwen3.8-27b-noreason/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/qwen3.8-27b-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/generative/qwen3.8-27b-noreason
+      hash: md5
+      md5: ca33d0b837a71cde7a6973ae6c26955b.dir
+      size: 17550610
+      nfiles: 4
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/qwen3.8-27b-sample
+      hash: md5
+      md5: 4f0204c6a57cefc87ad33c75ae6e8e66.dir
+      size: 165211
+      nfiles: 2
+  score@qwen3.6-35b-a3b-full:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/generative/qwen3.6-35b-a3b-noreason/results.jsonl --rows 
+      data/processed/suite/rows.jsonl.gz --out 
+      data/processed/scores/qwen3.6-35b-a3b-full
+    deps:
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/generative/qwen3.6-35b-a3b-noreason
+      hash: md5
+      md5: 995034c8b47bcd770c0a071887b76224.dir
+      size: 17605100
+      nfiles: 4
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/qwen3.6-35b-a3b-full
+      hash: md5
+      md5: b07adaaf95941c30500a1e230958ace8.dir
+      size: 763555
+      nfiles: 2
+  score@qwen3.6-35b-a3b-sample:
+    cmd: uv run --frozen python -m simbench_di score --results 
+      data/runs/generative/qwen3.6-35b-a3b-noreason/results.jsonl --rows 
+      data/processed/sample-2500.jsonl.gz --out 
+      data/processed/scores/qwen3.6-35b-a3b-sample
+    deps:
+    - path: data/processed/sample-2500.jsonl.gz
+      hash: md5
+      md5: 3cdb423d67a0474c962c2bf3323b0e20
+      size: 461843
+    - path: data/processed/suite/manifest.json
+      hash: md5
+      md5: a0523a1e5ad6fff6bf0ebeb96e53e8ee
+      size: 5253
+    - path: data/runs/generative/qwen3.6-35b-a3b-noreason
+      hash: md5
+      md5: 995034c8b47bcd770c0a071887b76224.dir
+      size: 17605100
+      nfiles: 4
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: data/processed/scores/qwen3.6-35b-a3b-sample
+      hash: md5
+      md5: aeb0114e243a5acc86944f24390c0a0e.dir
+      size: 164827
+      nfiles: 2
