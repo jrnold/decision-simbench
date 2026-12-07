@@ -1,0 +1,67 @@
+model,quantity,value,lo,hi
+jev-1.14,index_question,-107.71,-127.39,-96.13
+jev-1.14,index_share,-33.8,-45.16,-26.67
+jev-1.14,index_individual,-73.3,-89.05,-63.24
+jev-1.14,diff_vs_question,34.41,30.57,39.55
+jev-1.14,diff_vs_share,-39.5,-45.59,-35.12
+jev-1.14,rate_unanswered_question,0.0,,
+jev-1.14,statuses_question,{'ok': 13510},,
+jev-1.14,rate_unanswered_share,0.0,,
+jev-1.14,statuses_share,{'ok': 13510},,
+jev-1.14,rate_unanswered_individual,0.0,,
+jev-1.14,statuses_individual,{'ok': 13510},,
+clef,index_question,-7.4,-16.17,-1.5
+clef,index_share,-7.54,-16.77,-1.65
+clef,index_individual,-5.93,-14.14,-0.19
+clef,diff_vs_question,1.46,-0.04,2.9
+clef,diff_vs_share,1.61,-0.34,4.12
+clef,rate_unanswered_question,0.0,,
+clef,statuses_question,{'ok': 13510},,
+clef,rate_unanswered_share,0.0,,
+clef,statuses_share,{'ok': 13510},,
+clef,rate_unanswered_individual,0.0,,
+clef,statuses_individual,{'ok': 13510},,
+decider-v1.2,index_question,23.12,18.26,26.47
+decider-v1.2,index_share,11.31,6.73,15.19
+decider-v1.2,index_individual,28.41,23.75,31.56
+decider-v1.2,diff_vs_question,5.29,4.17,6.51
+decider-v1.2,diff_vs_share,17.1,13.23,20.84
+decider-v1.2,rate_unanswered_question,0.0,,
+decider-v1.2,statuses_question,{'ok': 13510},,
+decider-v1.2,rate_unanswered_share,0.0,,
+decider-v1.2,statuses_share,{'ok': 13510},,
+decider-v1.2,rate_unanswered_individual,0.0,,
+decider-v1.2,statuses_individual,{'ok': 13510},,
+decider-flash-v1.2,index_question,12.23,5.71,16.91
+decider-flash-v1.2,index_share,23.01,18.24,26.77
+decider-flash-v1.2,index_individual,17.5,11.07,21.74
+decider-flash-v1.2,diff_vs_question,5.26,3.59,7.1
+decider-flash-v1.2,diff_vs_share,-5.51,-8.66,-3.21
+decider-flash-v1.2,rate_unanswered_question,0.0,,
+decider-flash-v1.2,statuses_question,{'ok': 13510},,
+decider-flash-v1.2,rate_unanswered_share,0.0,,
+decider-flash-v1.2,statuses_share,{'ok': 13510},,
+decider-flash-v1.2,rate_unanswered_individual,0.0,,
+decider-flash-v1.2,statuses_individual,{'ok': 13510},,
+drex-v2.0,index_question,14.9,6.26,20.51
+drex-v2.0,index_share,23.68,17.59,27.86
+drex-v2.0,index_individual,16.64,9.21,21.38
+drex-v2.0,diff_vs_question,1.74,-0.48,4.19
+drex-v2.0,diff_vs_share,-7.04,-9.89,-4.81
+drex-v2.0,rate_unanswered_question,0.0,,
+drex-v2.0,statuses_question,{'ok': 13510},,
+drex-v2.0,rate_unanswered_share,0.0,,
+drex-v2.0,statuses_share,{'ok': 13510},,
+drex-v2.0,rate_unanswered_individual,0.0,,
+drex-v2.0,statuses_individual,{'ok': 13510},,
+gpt-6-luna-decisions,index_question,-88.56,-103.55,-78.45
+gpt-6-luna-decisions,index_share,-77.67,-94.97,-66.92
+gpt-6-luna-decisions,index_individual,-100.52,-118.31,-89.17
+gpt-6-luna-decisions,diff_vs_question,-11.96,-16.71,-8.07
+gpt-6-luna-decisions,diff_vs_share,-22.85,-31.06,-14.79
+gpt-6-luna-decisions,rate_unanswered_question,3.54,,
+gpt-6-luna-decisions,statuses_question,"{'ok': 13032, 'error': 483, 'abstained': 478}",,
+gpt-6-luna-decisions,rate_unanswered_share,0.24,,
+gpt-6-luna-decisions,statuses_share,"{'ok': 13478, 'abstained': 32}",,
+gpt-6-luna-decisions,rate_unanswered_individual,1.0,,
+gpt-6-luna-decisions,statuses_individual,"{'ok': 13375, 'abstained': 135}",,

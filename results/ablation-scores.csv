@@ -1,0 +1,78 @@
+setup,subset,variant,value,lo,hi
+claude-haiku-5-5,attr,original,50.2,38.03,59.0
+claude-haiku-5-5,attr,attr-removed,37.74,24.98,47.67
+claude-haiku-5-5,attr,attr-shuffled,6.61,-9.49,19.1
+claude-haiku-5-5,attr,attr-removed - original,-12.46,-17.68,-7.88
+claude-haiku-5-5,attr,attr-shuffled - original,-43.59,-54.35,-33.77
+claude-haiku-5-5,all,original,48.79,38.39,56.95
+claude-haiku-5-5,all,no-description,16.02,3.41,26.41
+claude-haiku-5-5,all,no-description - original,-32.76,-44.5,-21.27
+claude-haiku-5-5,avg,original,56.67,41.18,67.03
+claude-haiku-5-5,avg,no-description,18.89,-2.0,33.83
+claude-haiku-5-5,avg,no-description - original,-37.78,-55.18,-21.85
+drex-v2.0-share,attr,original,27.94,15.44,39.1
+drex-v2.0-share,attr,attr-removed,8.5,-7.15,21.73
+drex-v2.0-share,attr,attr-shuffled,-19.69,-34.28,-8.17
+drex-v2.0-share,attr,attr-removed - original,-19.44,-28.6,-10.89
+drex-v2.0-share,attr,attr-shuffled - original,-47.64,-59.03,-37.11
+drex-v2.0-share,all,original,20.98,9.09,31.86
+drex-v2.0-share,all,no-description,-6.74,-22.32,6.75
+drex-v2.0-share,all,no-description - original,-27.72,-40.05,-15.29
+drex-v2.0-share,avg,original,24.87,6.67,40.45
+drex-v2.0-share,avg,no-description,-14.35,-41.25,5.53
+drex-v2.0-share,avg,no-description - original,-39.22,-60.0,-21.07
+decider-flash-v1.2-share,attr,original,23.79,11.07,35.42
+decider-flash-v1.2-share,attr,attr-removed,6.94,-5.78,19.02
+decider-flash-v1.2-share,attr,attr-shuffled,-16.4,-29.88,-5.2
+decider-flash-v1.2-share,attr,attr-removed - original,-16.85,-22.8,-10.81
+decider-flash-v1.2-share,attr,attr-shuffled - original,-40.19,-50.57,-30.44
+decider-flash-v1.2-share,all,original,16.9,3.74,28.42
+decider-flash-v1.2-share,all,no-description,4.03,-9.58,15.07
+decider-flash-v1.2-share,all,no-description - original,-12.87,-21.0,-4.75
+decider-flash-v1.2-share,avg,original,15.8,-4.41,33.5
+decider-flash-v1.2-share,avg,no-description,0.13,-21.88,17.32
+decider-flash-v1.2-share,avg,no-description - original,-15.67,-29.5,-2.6
+decider-v1.2-share,attr,original,9.22,-6.58,22.56
+decider-v1.2-share,attr,attr-removed,-8.52,-25.11,4.4
+decider-v1.2-share,attr,attr-shuffled,-31.87,-49.95,-18.37
+decider-v1.2-share,attr,attr-removed - original,-17.74,-22.8,-12.42
+decider-v1.2-share,attr,attr-shuffled - original,-41.09,-51.27,-31.85
+decider-v1.2-share,all,original,5.88,-9.89,18.76
+decider-v1.2-share,all,no-description,-0.18,-14.54,11.52
+decider-v1.2-share,all,no-description - original,-6.06,-12.88,1.96
+decider-v1.2-share,avg,original,-11.88,-36.56,6.76
+decider-v1.2-share,avg,no-description,-7.15,-29.55,11.43
+decider-v1.2-share,avg,no-description - original,4.74,-4.95,16.72
+clef-share,attr,original,20.32,1.19,34.41
+clef-share,attr,attr-removed,7.99,-9.79,20.56
+clef-share,attr,attr-shuffled,-36.36,-57.35,-20.03
+clef-share,attr,attr-removed - original,-12.33,-20.51,-3.62
+clef-share,attr,attr-shuffled - original,-56.68,-71.22,-44.3
+clef-share,all,original,17.24,2.9,28.31
+clef-share,all,no-description,-21.01,-43.38,-2.81
+clef-share,all,no-description - original,-38.25,-52.58,-25.51
+clef-share,avg,original,31.76,8.44,46.69
+clef-share,avg,no-description,-37.77,-79.96,-9.98
+clef-share,avg,no-description - original,-69.52,-95.97,-48.6
+jev-1.14-share,attr,original,9.53,-8.72,23.75
+jev-1.14-share,attr,attr-removed,-27.28,-44.44,-13.7
+jev-1.14-share,attr,attr-shuffled,-61.26,-83.76,-42.9
+jev-1.14-share,attr,attr-removed - original,-36.81,-46.92,-24.44
+jev-1.14-share,attr,attr-shuffled - original,-70.79,-84.93,-57.95
+jev-1.14-share,all,original,-6.37,-21.91,4.88
+jev-1.14-share,all,no-description,-130.4,-161.3,-107.95
+jev-1.14-share,all,no-description - original,-124.03,-151.65,-103.38
+jev-1.14-share,avg,original,5.73,-20.11,22.29
+jev-1.14-share,avg,no-description,-194.18,-257.94,-155.04
+jev-1.14-share,avg,no-description - original,-199.91,-250.75,-164.57
+gpt-6-luna-decisions-share,attr,original,-34.93,-62.31,-12.98
+gpt-6-luna-decisions-share,attr,attr-removed,-57.07,-87.43,-35.24
+gpt-6-luna-decisions-share,attr,attr-shuffled,-91.9,-122.87,-67.22
+gpt-6-luna-decisions-share,attr,attr-removed - original,-22.14,-33.92,-11.95
+gpt-6-luna-decisions-share,attr,attr-shuffled - original,-56.97,-69.76,-44.62
+gpt-6-luna-decisions-share,all,original,-54.12,-81.76,-32.95
+gpt-6-luna-decisions-share,all,no-description,-87.48,-120.77,-63.77
+gpt-6-luna-decisions-share,all,no-description - original,-33.36,-60.39,-7.87
+gpt-6-luna-decisions-share,avg,original,-58.55,-99.84,-29.95
+gpt-6-luna-decisions-share,avg,no-description,-141.01,-205.8,-101.91
+gpt-6-luna-decisions-share,avg,no-description - original,-82.46,-132.19,-40.07
