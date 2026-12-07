@@ -1,0 +1,416 @@
+stages:
+  # Stages depend on the runtime packages only, so adding a dev tool doesn't make them stale.
+  runtime-lock:
+    cmd: uv export --no-dev --frozen --no-header --no-emit-project -o requirements.lock
+    deps:
+      - uv.lock
+    outs:
+      - requirements.lock:
+          cache: false
+
+  build:
+    cmd: uv run --frozen python -m simbench_di build
+    deps:
+      - data/raw/simbench
+      - src/simbench_di
+      - requirements.lock
+    outs:
+      - data/processed/suite
+
+  # The 2,500-question sample: the Claude sample runs and the repeat runs use these rows.
+  sample:
+    cmd: uv run --frozen python -m simbench_di sample --n 2500 --out data/processed/sample-2500.jsonl.gz
+    deps:
+      - data/processed/suite/rows.jsonl.gz
+      - src/simbench_di/sample.py
+    outs:
+      - data/processed/sample-2500.jsonl.gz
+
+  # Best expected score per benchmark given the respondent counts (scripts/ceiling.py).
+  ceiling:
+    cmd: >-
+      uv run --frozen --group post python scripts/ceiling.py
+      data/processed/suite/rows.jsonl.gz data/processed/ceiling
+    deps:
+      - data/processed/suite/rows.jsonl.gz
+      - scripts/ceiling.py
+    outs:
+      - data/processed/ceiling
+
+  # Paid API runs: frozen, so `dvc repro` records them but never reruns them.
+  run-decision:
+    foreach: ${decision_models}
+    do:
+      cmd: >-
+        uv run --frozen --env-file .env python -m simbench_di run
+        --engine openrouter-decisions --model ${item} --out data/runs/decision/${key}
+      deps:
+        - data/processed/suite/rows.jsonl.gz
+        - src/simbench_di/router.py
+      outs:
+        - data/runs/decision/${key}
+      frozen: true
+
+  run-decision-share:
+    foreach: ${decision_share_models}
+    do:
+      cmd: >-
+        uv run --frozen --env-file .env python -m simbench_di run
+        --engine openrouter-decisions --model ${item} --option task=share
+        --out data/runs/decision-share/${key}
+      deps:
+        - data/processed/suite/rows.jsonl.gz
+        - src/simbench_di/router.py
+      outs:
+        - data/runs/decision-share/${key}
+      frozen: true
+
+  run-decision-individual:
+    foreach: ${decision_individual_models}
+    do:
+      cmd: >-
+        uv run --frozen --env-file .env python -m simbench_di run
+        --engine openrouter-decisions --model ${item} --option task=individual
+        --out data/runs/decision-individual/${key}
+      deps:
+        - data/processed/suite/rows.jsonl.gz
+        - src/simbench_di/router.py
+      outs:
+        - data/runs/decision-individual/${key}
+      frozen: true
+
+  run-repeat:
+    foreach: ${decision_repeats}
+    do:
+      cmd: >-
+        uv run --frozen --env-file .env python -m simbench_di run
+        --engine openrouter-decisions --model ${item.model} --option task=${item.task}
+        --rows data/processed/sample-2500.jsonl.gz --out data/runs/repeat/${key}
+      deps:
+        - data/processed/sample-2500.jsonl.gz
+        - src/simbench_di/router.py
+      outs:
+        - data/runs/repeat/${key}
+      frozen: true
+
+  # Rows with the group description removed or changed (scripts/ablation_rows.py).
+  ablation-rows:
+    cmd: >-
+      uv run --frozen python scripts/ablation_rows.py data/processed/suite/rows.jsonl.gz
+      data/processed/ablation
+    deps:
+      - data/processed/suite/rows.jsonl.gz
+      - scripts/ablation_rows.py
+    outs:
+      - data/processed/ablation
+
+  run-ablation-decision:
+    foreach: ${ablation_decision}
+    do:
+      cmd: >-
+        uv run --frozen --env-file .env python -m simbench_di run
+        --engine openrouter-decisions --model ${item.model} --option task=share
+        --rows data/processed/ablation/${item.variant}.jsonl.gz --out data/runs/ablation/${key}
+      deps:
+        - data/processed/ablation
+        - src/simbench_di/router.py
+      outs:
+        - data/runs/ablation/${key}
+      frozen: true
+
+  run-ablation-claude:
+    foreach: ${ablation_claude}
+    do:
+      cmd: >-
+        uv run --frozen --env-file .env python -m simbench_di batch-claude
+        --model ${item.model} --effort low --max-tokens 4096
+        --rows data/processed/ablation/${item.variant}.jsonl.gz --out data/runs/ablation/${key}
+      deps:
+        - data/processed/ablation
+        - src/simbench_di/claude.py
+        - src/simbench_di/claude_batch.py
+      outs:
+        - data/runs/ablation/${key}
+      frozen: true
+
+  batch-claude:
+    foreach: ${claude_batch}
+    do:
+      cmd: >-
+        uv run --frozen --env-file .env python -m simbench_di batch-claude
+        --model ${item.model} --effort ${item.effort} --max-tokens ${item.max_tokens}
+        --rows data/processed/${item.rows} --out data/runs/batch/${key}
+      deps:
+        - data/processed/${item.rows}
+        - src/simbench_di/claude.py
+        - src/simbench_di/claude_batch.py
+      outs:
+        - data/runs/batch/${key}
+      frozen: true
+
+  run-generative:
+    foreach: ${generative_models}
+    do:
+      cmd: >-
+        uv run --frozen --env-file .env python -m simbench_di run
+        --engine verbalized-chat --model ${item.model}
+        --option base_url=https://openrouter.ai/api/v1 --option api_key_env=OPENROUTER_API_KEY
+        --option 'extra={"reasoning":{"enabled":false}}' --option max_tokens=${item.max_tokens}
+        --out data/runs/generative/${key}
+      deps:
+        - data/processed/suite/rows.jsonl.gz
+        - src/simbench_di/engines.py
+        - src/simbench_di/generative.py
+      outs:
+        - data/runs/generative/${key}
+      frozen: true
+
+  score:
+    foreach: ${scores}
+    do:
+      cmd: >-
+        uv run --frozen python -m simbench_di score
+        --results data/runs/${item.run}/results.jsonl --rows data/processed/${item.rows}
+        --out data/processed/scores/${key}
+      deps:
+        - data/runs/${item.run}
+        - data/processed/${item.rows}
+        - data/processed/suite/manifest.json
+        - src/simbench_di/score.py
+      outs:
+        - data/processed/scores/${key}
+
+  # Per-benchmark skill and noise ceilings of every score (git).
+  scores-table:
+    cmd: >-
+      uv run --frozen python scripts/scores_table.py data/processed/scores
+      data/processed/ceiling/ceiling.json results
+    deps:
+      - data/processed/scores
+      - data/processed/ceiling/ceiling.json
+      - scripts/scores_table.py
+    params:
+      - scores
+    outs:
+      - results/benchmarks.csv:
+          cache: false
+
+  # Answer peakedness for the full-suite runs, cited in the posts.
+  post-stats:
+    cmd: >-
+      uv run --frozen --group post python scripts/post_stats.py
+      data/runs data/processed/suite/rows.jsonl.gz results
+    deps:
+      - data/runs/batch/claude-sonnet-5-5-suite
+      - data/runs/batch/claude-haiku-5-5-suite
+      - data/runs/decision/clef
+      - data/runs/decision/jev-1.14
+      - data/runs/decision/gpt-6-luna-decisions
+      - data/runs/decision-share/jev-1.14
+      - data/runs/decision-share/clef
+      - data/runs/decision/decider-v1.2
+      - data/runs/decision/decider-flash-v1.2
+      - data/runs/decision/drex-v2.0
+      - data/runs/decision-share/decider-v1.2
+      - data/runs/decision-share/decider-flash-v1.2
+      - data/runs/decision-share/drex-v2.0
+      - data/runs/decision-share/gpt-6-luna-decisions
+      - data/runs/generative/qwen3.8-27b-noreason
+      - data/runs/generative/qwen3.6-35b-a3b-noreason
+      - data/processed/suite/rows.jsonl.gz
+      - scripts/post_stats.py
+    outs:
+      - results/peakedness.csv:
+          cache: false
+
+  # Run-to-run variation and three-run ensembles of the decision models (scripts/repeats.py).
+  repeat-stats:
+    cmd: >-
+      uv run --frozen python scripts/repeats.py data/runs data/processed/scores
+      data/processed/sample-2500.jsonl.gz data/processed/suite/manifest.json results
+    deps:
+      - data/runs/repeat
+      - data/runs/decision
+      - data/runs/decision-share
+      - data/processed/scores
+      - data/processed/sample-2500.jsonl.gz
+      - scripts/repeats.py
+    outs:
+      - results/repeats.csv:
+          cache: false
+
+  # How well each model separates the groups within a survey (scripts/group_resolution.py).
+  group-resolution:
+    cmd: >-
+      uv run --frozen --group post python scripts/group_resolution.py data/runs
+      data/processed/suite/rows.jsonl.gz results
+    deps:
+      - data/runs/batch/claude-sonnet-5-5-suite
+      - data/runs/batch/claude-haiku-5-5-suite
+      - data/runs/decision
+      - data/runs/decision-share
+      - data/runs/generative
+      - data/processed/suite/rows.jsonl.gz
+      - scripts/group_resolution.py
+      - scripts/alt_scores.py
+      - src/simbench_di/score.py
+    outs:
+      - results/group-resolution.csv:
+          cache: false
+
+  # The differences between groups, split into between countries and within them
+  # (scripts/group_split.py).
+  group-split:
+    cmd: >-
+      uv run --frozen --group post python scripts/group_split.py data/runs
+      data/processed/suite/rows.jsonl.gz results
+    deps:
+      - data/runs/batch/claude-sonnet-5-5-suite
+      - data/runs/batch/claude-haiku-5-5-suite
+      - data/runs/decision
+      - data/runs/decision-share
+      - data/runs/generative
+      - data/processed/suite/rows.jsonl.gz
+      - scripts/group_split.py
+      - scripts/group_resolution.py
+      - scripts/alt_scores.py
+      - src/simbench_di/score.py
+    outs:
+      - results/group-split.csv:
+          cache: false
+
+  # The Brier index and the alternatives to it, with intervals (scripts/alt_scores.py).
+  alt-scores:
+    cmd: >-
+      uv run --frozen --group post python scripts/alt_scores.py data/runs
+      data/processed/suite/rows.jsonl.gz results
+    deps:
+      - data/runs/batch/claude-sonnet-5-5-suite
+      - data/runs/batch/claude-haiku-5-5-suite
+      - data/runs/decision
+      - data/runs/decision-share
+      - data/runs/generative
+      - data/processed/suite/rows.jsonl.gz
+      - scripts/alt_scores.py
+      - src/simbench_di/score.py
+    outs:
+      - results/alt-scores.csv:
+          cache: false
+      - results/alt-benchmarks.csv:
+          cache: false
+      - results/alt-bootstrap.csv:
+          cache: false
+      - results/pairwise.csv:
+          cache: false
+      - results/alt-jackknife.csv:
+          cache: false
+
+  # Binned calibration data and the survey gap by question type (scripts/calibration_display.py).
+  calibration-display:
+    cmd: >-
+      uv run --frozen --group post python scripts/calibration_display.py data/runs
+      data/processed/suite/rows.jsonl.gz data/runs/question-types/labels.parquet results
+    deps:
+      - data/runs/batch/claude-sonnet-5-5-suite
+      - data/runs/batch/claude-haiku-5-5-suite
+      - data/runs/decision-share
+      - data/runs/generative
+      - data/processed/suite/rows.jsonl.gz
+      - data/runs/question-types
+      - scripts/calibration_display.py
+      - scripts/alt_scores.py
+      - src/simbench_di/score.py
+    outs:
+      - results/calibration-bins.csv:
+          cache: false
+      - results/survey-gap-types.csv:
+          cache: false
+
+  # Scores for the group-description test (scripts/ablation_scores.py).
+  ablation-scores:
+    cmd: >-
+      uv run --frozen python scripts/ablation_scores.py data/runs
+      data/processed/suite/rows.jsonl.gz data/processed/ablation results
+    deps:
+      - data/runs/ablation
+      - data/runs/batch/claude-haiku-5-5-suite
+      - data/runs/decision-share
+      - data/processed/ablation
+      - data/processed/suite/rows.jsonl.gz
+      - scripts/ablation_scores.py
+      - src/simbench_di/score.py
+    outs:
+      - results/ablation-scores.csv:
+          cache: false
+
+  # Question-only vs share vs individual prompts, equal-weight Brier index (scripts/individual_prompt.py).
+  individual-prompt:
+    cmd: >-
+      uv run --frozen --group post python scripts/individual_prompt.py data/runs
+      data/processed/suite/rows.jsonl.gz results
+    deps:
+      - data/runs/decision
+      - data/runs/decision-share
+      - data/runs/decision-individual
+      - data/processed/suite/rows.jsonl.gz
+      - scripts/individual_prompt.py
+      - scripts/alt_scores.py
+      - src/simbench_di/score.py
+    outs:
+      - results/individual-prompt.csv:
+          cache: false
+
+  # Claude Haiku 5.5 labels each distinct survey question as background, behavior, opinion, or
+  # knowledge (scripts/question_types.py). Paid: frozen.
+  question-labels:
+    cmd: >-
+      uv run --frozen --env-file .env python scripts/question_types.py label
+      data/processed/suite/rows.jsonl.gz data/runs/question-types/labels.parquet
+    deps:
+      - data/processed/suite/rows.jsonl.gz
+      - scripts/question_types.py
+    outs:
+      - data/runs/question-types
+    frozen: true
+
+  question-types:
+    cmd: >-
+      uv run --frozen python scripts/question_types.py summarize
+      data/runs/question-types/labels.parquet results/question-types.csv
+    deps:
+      - data/runs/question-types
+      - scripts/question_types.py
+    outs:
+      - results/question-types.csv:
+          cache: false
+
+  # Billed cost of every tracked run (scripts/costs.py).
+  costs:
+    cmd: >-
+      uv run --frozen python scripts/costs.py data/runs data/manual/manual-costs.csv
+      results/costs.csv
+    deps:
+      - data/runs/decision
+      - data/runs/decision-share
+      - data/runs/repeat
+      - data/manual/manual-costs.csv
+      - scripts/costs.py
+    outs:
+      - results/costs.csv:
+          cache: false
+
+  # Settings and dates of every tracked run (scripts/run_manifest.py), since the run files are not
+  # released.
+  run-manifest:
+    cmd: uv run --frozen python scripts/run_manifest.py data/runs results/runs.csv
+    deps:
+      - data/runs/decision
+      - data/runs/decision-share
+      - data/runs/decision-individual
+      - data/runs/repeat
+      - data/runs/ablation
+      - data/runs/batch
+      - scripts/run_manifest.py
+    outs:
+      - results/runs.csv:
+          cache: false

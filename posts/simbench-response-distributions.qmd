@@ -1,0 +1,1785 @@
+---
+title: "Can Decision Models Match How Populations Answer?"
+description: "The best two get about 70% of the way to Claude Haiku at a fraction of its cost. The gap is in opinion surveys."
+date: 2026-11-16
+tags: [llm-evals, decision-models, simbench]
+image: figures/simbench-response-distributions/results.png
+imageAlt: "Dot plot of the Brier index. Claude Sonnet 5.5 (about 49) and Claude Haiku 5.5 (about 34) are at the top in blue. Below them, three decision models score 11 to 24 and three score below 0, down to −78. A grey line at 0 marks a uniform guess."
+draft: true
+execute:
+  echo: false
+  warning: false
+jupyter: python3
+---
+
+```{python}
+#| label: setup
+from _common import *  # noqa: F403
+
+use_figure_dir("simbench-response-distributions")
+
+```
+
+
+# Scoring decision models on how groups answer
+
+A decision model is an API that takes a situation and a set of options and returns a probability
+for each option, the chance that it is the right choice. Decision models are sold on calibrated
+choices: when one says 70%, the option should be right
+about 70% of the time. Simulating people asks for a different kind of calibration. When the model
+says 70%, about 70% of the group should pick that option. A model can have the first and not the
+second. [SimBench](https://arxiv.org/abs/2510.17516) (Hu et al., 2025;
+[data on Hugging Face](https://huggingface.co/datasets/pitehu/SimBench)) puts real human responses
+from about 20 studies in one format, which makes it possible to check. I score six decision models
+on it against two Claude models, Claude Sonnet 5.5 and Claude Haiku 5.5, which serve as reference
+points. Haiku, the smaller and cheaper of the two, is the main yardstick.
+
+```{python}
+_bb = pd.read_csv(RESULTS / "alt-benchmarks.csv")
+D = "drex-v2.0-share"
+
+
+def top_gaps(k, surveys):
+    """Median gap to Haiku (positive: Haiku ahead) and reliable wins and losses, in or out of surveys."""
+    b = _bb[_bb.setup == k].set_index("track")
+    b = b[b.index.str.split("/").str[1].isin(SURVEY_NAMES) == surveys]
+    return {"median": b.gap_haiku.median(), "n": len(b),
+            "ahead": int((b.gap_haiku_hi < 0).sum()), "behind": int((b.gap_haiku_lo > 0).sum())}
+
+
+SURVEY_NAMES = {"Afrobarometer", "ESS", "ISSP", "LatinoBarometro", "OpinionQA", "GlobalOpinionQA", "TISP"}
+TOP = {k: {s: top_gaps(k, s) for s in (True, False)} for k in BEST}
+TOP_SURVEY_MEDIAN = sum(TOP[k][True]["median"] for k in BEST) / len(BEST)
+assert all(TOP[k][False]["median"] < 0 < TOP[k][True]["median"] for k in BEST)
+assert all(TOP[k][False]["ahead"] > TOP[k][False]["behind"] for k in BEST)
+N_OTHER, N_SURVEY = TOP[BEST[0]][False]["n"], TOP[BEST[0]][True]["n"]
+```
+
+In short:
+
+- **With the same prompt, the best two decision models get about 70% of the way to Haiku, at a
+  twentieth to a fifth of its cost.** On an index from 0 (a uniform guess) to 100 (the group's true shares), Drex and
+  Decider Flash score about `{python} num(alt.loc[BEST, "brier"].mean(), 0)`, and Haiku
+  scores `{python} num(alt.loc[H, "brier"], 0)`.
+- **Three do worse than a uniform guess because they are overconfident.** Clef, Jev, and Luna put
+  too much probability on one option. Rescaled to the right confidence, with the rescaling fitted
+  on other datasets, all three would beat a uniform guess.
+- **Decider and Drex improve on their base models mostly by being less overconfident.** Rescaled
+  by one number, Decider's base, Qwen3.8-27B, is level with Decider. Drex keeps a small lead over
+  its base, Qwen3.6-35B-A3B, after rescaling (@sec-bases).
+- **The gap is in opinion surveys.** Outside them (gambles, moral dilemmas, judgments, quizzes,
+  and personality tests), the top decision models are level with Haiku. Across those
+  `{python} N_OTHER` datasets, Drex leads it by a median of
+  `{python} num(-TOP[D][False]["median"])` points and Decider Flash by
+  `{python} num(-TOP["decider-flash-v1.2-share"][False]["median"])`. On the `{python} N_SURVEY`
+  survey datasets, both trail it by a median of about `{python} num(TOP_SURVEY_MEDIAN, 0)` points.
+- **The ranking may not hold beyond SimBench.** The gap to Haiku varies so much between datasets
+  that, on new ones, it could be zero (@sec-extrapolation).
+
+A companion post, [Do Decision Models Track How Groups Differ?](simbench-group-differences.html), asks
+whether the models use the group description. Do their answers move from one demographic group to
+the next the way people's do?
+
+# Data: SimBench
+
+[SimBench](https://arxiv.org/abs/2510.17516) (Hu et al., 2025) is a benchmark for how well a
+language model simulates group-level human behavior. It collects multiple-choice questions from
+opinion surveys (the European Social Survey, Afrobarometer, Pew's global surveys, and others),
+moral dilemmas (Moral Machine), economic choices between gambles (Choices13k), psychological
+questionnaires, and annotation tasks. Each question comes with a description of a group, its
+options, and the share of that group choosing each option. I score models on 24 datasets, 13,510
+questions in all (@tbl-categories).
+
+```{python}
+#| label: tbl-categories
+#| tbl-cap: "The 24 datasets by type of task. In the first four categories, each question is asked of one group. In the grouped surveys, each question is asked of many demographic groups, one at a time."
+first = bench[bench.score == bench.score.iloc[0]]
+per_dataset = first.assign(dataset=first.track.str.split("/").str[1]).groupby("dataset").requests.sum()
+assert sorted(d for _, ds in TYPES.values() for d in ds) == sorted(per_dataset.index)
+by_track = first.set_index("track").requests
+grouped = sorted(t.split("/")[1] for t in by_track.index if t.startswith("Grouped/"))
+type_rows = [
+    # MoralMachineClassic is scored as part of MoralMachine (see the appendix), so it isn't listed.
+    {"Category": c, "Participants are asked to": task,
+     "Datasets": ", ".join(d for d in ds if d != "MoralMachineClassic"),
+     "Questions": f"{sum(by_track[f'Pop/{d}'] for d in ds):,.0f}"}
+    for c, (task, ds) in TYPES.items()
+]
+type_rows.append({
+    "Category": "Grouped surveys",
+    "Participants are asked to": "The same survey questions, answered by one demographic group",
+    "Datasets": ", ".join(f"{d} (grouped)" for d in grouped),
+    "Questions": f"{sum(by_track[f'Grouped/{d}'] for d in grouped):,.0f}",
+})
+Markdown(pd.DataFrame(type_rows).to_markdown(index=False, disable_numparse=True))
+```
+
+A *group* is the set of people whose answers make up a question's target. The model sees it only
+as a short description, such as "You are an Amazon Mechanical Turk worker from the United States."
+or "You are from the United States. The year is 2019."
+
+In the first four categories, 19 datasets in all, each question is asked of one group, such as the
+participants in a Mechanical Turk study or one country's survey respondents. Within a survey
+dataset, that group can be a different country from one question to the next.
+
+The fifth category, the grouped surveys, varies who answers instead of what is asked. Five large
+surveys (Afrobarometer, the ESS, the International Social Survey Programme or ISSP,
+LatinoBarometro, and OpinionQA) each ask about 20 questions of dozens of groups. A group is one
+country in one survey year, either the whole country or, in most rows, a subgroup named by one
+attribute, such as an age group, a religion, or an income level. Only the group description changes from one group to the next, so these surveys test
+whether a model uses it, which the [companion post](simbench-group-differences.html) takes up. The
+same five surveys also appear in the self-assessment category, asked of whole countries, so I mark
+their grouped versions "(grouped)". @sec-simbench-datasets lists every dataset and its group
+description.
+
+How is SimBench different from what decision-model leaderboards ([Jev Decision Index](https://huggingface.co/spaces/multimodalart/jev-decision-index), [Artificial Analysis Decision Index](https://artificialanalysis.ai/evaluations/artificial-analysis-decision-index)) already measure? The target is different, and so are the questions.
+In both, a model's answer is a probability distribution over the options. On those leaderboards,
+most questions have one correct option, so the target is one-hot: all its weight on that option,
+and a model scores well by putting high probability on it. On SimBench, the target is soft: the
+share of a group choosing each option, like the result of a vote, and a model scores well by
+matching that distribution. As for the questions, the leaderboards cover knowledge and reasoning tests (MMLU, GPQA), intent
+classification, tool calling, document extraction, workplace judgments, and consistency. None of SimBench's
+datasets appear in the Jev Decision Index or Artificial Analysis Decision Index.
+
+
+# Ranking models: methodology {#sec-index}
+
+I test six decision models: [Decider v1.2](https://openrouter.ai/perplexity/pplx-decider-v1.2), [Decider Flash v1.2](https://openrouter.ai/perplexity/pplx-decider-flash-v1.2), [Drex v2.0](https://openrouter.ai/nace-ai/drex-v2.0), [Clef](https://openrouter.ai/cloudflare/clef) (Cloudflare), [Jev 1.14](https://openrouter.ai/typesafe/jev-1.14), and [GPT-6 Luna Decisions](https://openrouter.ai/openai/gpt-6-luna-decisions). Two generative models, accessed through the Anthropic API, are reference points: [Claude Haiku 5.5 and Claude Sonnet 5.5](https://platform.claude.com/docs/en/about-claude/models/overview). Two more reference points are the open generative models that Decider and Drex are fine-tuned from, according to their Hugging Face model cards: [Qwen3.8-27B](https://openrouter.ai/qwen/qwen3.8-27b) for Decider and [Qwen3.6-35B-A3B](https://openrouter.ai/qwen/qwen3.6-35b-a3b) for Drex, accessed through OpenRouter with reasoning turned off. @sec-bases compares each decision model with its base.
+
+The target for each question in this benchmark is the share of respondents who chose each option.
+For example, here is a question answered by 6,149 people in the group described as "You are from
+the United States. The year is 2019.":
+
+> Do you think scores on standardized tests, such as the SAT or ACT should be a major factor, minor
+> factor, or not a factor in college admissions?
+
+| Option | Share of respondents |
+|---|--:|
+| Major factor | 47% |
+| Minor factor | 41% |
+| Not a factor | 11% |
+| Refused | 0.4% |
+
+There is no correct option here. The target is the whole distribution: a model scores best by
+answering 47%, 41%, 11%, and 0.4%, not by putting all its probability on "Major factor."
+
+I measure how close a model's answers are to the group's shares with the Brier distance, the squared
+distance between the two distributions, and summarize each dataset by a Brier skill, the model's
+improvement over a uniform guess. For question $j$ with $K_j$ options, let $\hat q_{jk}$ be the observed share for option $k$ on question $j$ (from $n_j$ respondents), and let $p_{ijk}$ be model $i$'s predicted probability for option $k$ on question $j$. Take the squared (Brier) distance and subtract its expected sampling noise:
+
+$$
+D_{ij} = \sum_{k=1}^{K_j} (p_{ijk} - \hat q_{jk})^2 - \hat\sigma_j^2,
+\qquad
+\hat\sigma_j^2 = \frac{1 - \sum_k \hat q_{jk}^2}{n_j - 1}.
+$$
+
+The term $\hat\sigma_j^2$ is the expected sampling error in $\hat q_j$, which depends on the number of respondents $n_j$.
+$D_{ij}$ is an unbiased estimate of the squared distance to the group's *true* shares at any group size.
+Adjusting for differences in group size matters because the questions' sample sizes range from 10 people to more than 30,000.
+
+The index is computed per dataset and then averaged over the 24 datasets.
+A model's **Brier skill** on dataset $d$ compares its total $D$ with that of a uniform guess $u$, and the index averages the skills:
+
+$$
+\text{skill}_{id} = 1 - \frac{\sum_{j \in d} D_{ij}}{\sum_{j \in d} D_{uj}},
+\qquad
+\text{index}_i = \frac{100}{24} \sum_{d=1}^{24} \text{skill}_{id}.
+$$
+
+A uniform guess has skill 0, the true shares 1, and a model worse than a uniform guess is negative.
+Refused questions count as a uniform guess.
+
+```{python}
+# Worked example: the standardized-test question above, with two made-up model answers.
+import numpy as np
+
+ex_q = np.array([0.4706, 0.4135, 0.1118, 0.0041])  # observed shares (simbench-pop-00793)
+ex_n = 6149
+ex_noise = (1 - (ex_q**2).sum()) / (ex_n - 1)
+
+
+def ex_D(p):
+    return ((np.asarray(p) - ex_q) ** 2).sum() - ex_noise
+
+
+EX_CLOSE, EX_PEAKED = [0.40, 0.40, 0.15, 0.05], [0.80, 0.15, 0.04, 0.01]
+ex_u = ex_D([0.25] * 4)
+ex_skill = {k: 1 - ex_D(p) / ex_u for k, p in {"close": EX_CLOSE, "peaked": EX_PEAKED}.items()}
+```
+
+::: {.callout-note appearance="simple" title="Example"}
+Take the standardized-test question. A uniform guess (25% on each option) has a distance $D$ of
+`{python} f"{ex_u:.3f}"`. A model that answers 40%, 40%, 15%, and 5% has a distance of
+`{python} f"{ex_D(EX_CLOSE):.4f}"`, so its Brier skill on this question is 1 minus
+`{python} f"{ex_D(EX_CLOSE):.4f}"` / `{python} f"{ex_u:.3f}"`, or
+`{python} f"{ex_skill['close']:.2f}"`.
+A model that answers 80%, 15%, 4%, and 1% picks the right favorite but is far too sure of it: its
+skill is `{python} num(ex_skill['peaked'], 2)`, worse than the uniform guess. With 6,149
+respondents, the noise term is tiny, `{python} f"{ex_noise:.5f}"`; with 100, it would be about
+`{python} f"{(1 - (ex_q**2).sum()) / 99:.3f}"`.
+
+In code, with each dataset weighted equally:
+
+```python
+def brier_distance(p, q_hat, n):
+    noise = (1 - sum(q**2 for q in q_hat)) / (n - 1)
+    return sum((pk - qk) ** 2 for pk, qk in zip(p, q_hat)) - noise
+
+def skill(answers, questions):  # one dataset
+    d_model = sum(brier_distance(p, q.shares, q.n) for p, q in zip(answers, questions))
+    d_uniform = sum(brier_distance([1 / q.k] * q.k, q.shares, q.n) for q in questions)
+    return 1 - d_model / d_uniform
+
+index = 100 * mean(skill(answers[d], questions[d]) for d in datasets)
+```
+:::
+
+The intervals in the Results section come from a bootstrap that resamples questions. A question
+is resampled with every group it was asked of, including its grouped version, if it has one.
+These intervals show how much a result would move with other questions of the same kinds.
+Whether it would hold on other benchmarks is a different question, which @sec-extrapolation takes
+up.
+
+The Brier score is a [proper scoring rule](https://en.wikipedia.org/wiki/Scoring_rule#Proper_scoring_rules):
+a model gets its best expected score by reporting the shares it believes. It is used here instead
+of the log score (cross-entropy) because it stays finite when a model gives zero probability to an
+option some people chose.
+
+Scaling against a uniform guess puts datasets on the same scale before averaging. The raw
+distance $D$ between a model's answers and the group's shares isn't comparable across datasets,
+because it depends on how many options a question has and on how evenly people split.
+A raw average would mostly reflect which datasets have answers that are easy to match. Dividing by
+a uniform guess's $D$ on the same questions puts every dataset on the same baseline.
+
+# Results
+
+Each decision model gets the group description as its state, and the question and its options
+as a single choice. The question ends with one more sentence: "Set your probability for each
+option to the share of the group that would choose that option." I call it the *share sentence*,
+and every decision-model result in the main text uses it (@sec-prompts shows the request). Of the
+three wordings I tried, it comes closest to Haiku on average (@sec-prompt-variants). Beyond that,
+I did no prompt optimization.
+
+## Two decision models get most of the way to Haiku, and the rest get little or none
+
+No decision model matches Haiku. The two that come closest, Drex and Decider Flash (the *best-performing models*
+from here on), reach about 70% of Haiku's index at a fraction of its cost. The other four get
+little or none of the way from a uniform guess, and three of them, Clef, Jev, and Luna (the
+*bottom three*), score below it (@fig-results).
+
+```{python}
+#| label: fig-results
+#| fig-cap: "Brier index of each decision model, with the share sentence, on all 13,510 SimBench questions, with Claude Sonnet 5.5, Claude Haiku 5.5, and the open models that Decider and Drex are fine-tuned from (blue, top) for reference. Lines are 95% intervals from a bootstrap that resamples questions. 0 is a uniform guess and 100 the group's true answer shares."
+#| fig-alt: "Dot plot of the Brier index. At the top in blue: Claude Sonnet 5.5 (about 49), Claude Haiku 5.5 (about 34), Qwen3.8-27B, the base of Decider (about 14), and Qwen3.6-35B-A3B, the base of Drex (about −21). Below them, three decision models score 11 to 24 and three score below 0, down to −78. A grey line at 0 marks a uniform guess."
+rows = [S, H, *BASES] + SETUPS
+df = rows_frame(rows).assign(value=[alt.loc[k, "brier"] for k in rows],
+                             lo=[interval(k)[0] for k in rows], hi=[interval(k)[1] for k in rows])
+df["Model"] = df.label
+df["Index"] = df.value.map(num)
+df["95% interval"] = [ci_text(a, b) for a, b in zip(df.lo, df.hi)]
+df["Cost"] = [usd(k) for k in rows]
+finish("results", dot_chart(df, INDEX_TITLE, tooltip=["Model:N", "Index:N", "95% interval:N", "Cost:N"]),
+       description='Dot plot of the Brier index. At the top in blue: Claude Sonnet 5.5 (about 49), Claude Haiku 5.5 (about 34), Qwen3.8-27B, the base of Decider (about 14), and Qwen3.6-35B-A3B, the base of Drex (about −21). Below them, three decision models score 11 to 24 and three score below 0, down to −78. A grey line at 0 marks a uniform guess.')
+```
+
+**The best-performing models sit one step below Haiku.** Their gap to Haiku is smaller than Haiku's gap to
+Sonnet:
+
+- Drex scores `{python} brier("drex-v2.0-share")` and Decider Flash
+  `{python} brier("decider-flash-v1.2-share")`, against `{python} brier(H)` for Haiku and
+  `{python} brier(S)` for Sonnet.
+- Drex trails Haiku by `{python} brier(f"{H} - drex-v2.0-share")` points. Haiku trails Sonnet by
+  `{python} brier(f"{S} - {H}")`.
+- Question by question, their answers are closer than Haiku's to the group's shares on
+  `{python} closer("decider-flash-v1.2-share")` to `{python} closer("drex-v2.0-share")` of
+  questions, where 50% would be a tie. Sonnet's are closer on `{python} closer(S)` (@fig-haiku).
+
+**The other four trail far behind.** The best-performing models aren't typical:
+
+- Decider scores `{python} brier("decider-v1.2-share")`,
+  `{python} of_haiku("decider-v1.2-share")` of Haiku's index.
+- The bottom three score `{python} range_of(LOWER)`, worse than a uniform guess.
+- The median decision model scores `{python} num(alt.loc[SETUPS, "brier"].median())`, about what
+  a uniform guess gets, and is closer than Haiku on
+  `{python} f"{100 * pairs.loc[SETUPS, H].median():.0f}%"` of questions.
+
+```{python}
+indiv = pd.read_csv(RESULTS / "individual-prompt.csv").set_index(["model", "quantity"])
+decider_member = float(indiv.loc[("decider-v1.2", "index_individual"), "value"])
+assert decider_member > alt.loc[BEST, "brier"].max()
+```
+
+**The ranking depends on the wording.** The share sentence is the best wording on average, not for
+every model. Asked instead to answer as a random member of the group, Decider scores
+`{python} num(decider_member)`, above both best-performing models (@sec-prompt-variants).
+
+**Price doesn't predict the index** (@fig-cost). The best-performing models cost far less than Haiku, and the bottom
+three cost about as much:
+
+- Haiku cost `{python} usd(H)` to answer all 13,510 questions at batch prices, and Sonnet
+  `{python} usd(S)`.
+- The best-performing models cost `{python} usd("decider-flash-v1.2-share")` (Decider Flash) and
+  `{python} usd("drex-v2.0-share")` (Drex), a twentieth to a fifth of Haiku's cost, for an index
+  about 10 points lower.
+- The bottom three cost `{python} usd("jev-1.14-share")` to `{python} usd("clef-share")`, about
+  half to one and a half times Haiku's cost.
+
+**Only Luna refused any questions.** GPT-6 Luna Decisions refused 32 of the 13,510 questions
+(0.2%), which count as a uniform guess. No other model refused any.
+
+```{python}
+#| label: fig-cost
+#| fig-cap: "Brier index (vertical) against the billed cost of answering all 13,510 SimBench questions (horizontal). Decision models: OpenRouter's per-request cost summed over the run. Claude: Message Batches totals, which are half the standard price. Vertical lines are 95% intervals for the index from the question bootstrap. The cost axis is logarithmic. Decision models use the share sentence. The three that score below a uniform guess (Clef, Jev, and Luna) are left out."
+#| fig-alt: "Scatter plot of Brier index against cost. Claude Sonnet 5.5 is top right ($10.20, index 49). Claude Haiku 5.5 costs $0.51 for an index of 34. Perplexity Decider Flash v1.2 ($0.03) and Nace.AI Drex v2.0 ($0.11) score about 23, and Perplexity Decider v1.2 ($0.05) scores 11."
+SHORT = {S: "Sonnet", H: "Haiku", "decider-v1.2-share": "Decider", "drex-v2.0-share": "Drex",
+         "decider-flash-v1.2-share": "Decider Flash"}
+LEFT = {S, H, "decider-flash-v1.2-share"}  # labels left of the point; the rest go right
+ABOVE_UNIFORM = [k for k in SETUPS if alt.loc[k, "brier"] > 0]
+keys = [S, H] + ABOVE_UNIFORM
+df = rows_frame(keys).assign(cost=[cost(k) for k in keys], value=[alt.loc[k, "brier"] for k in keys],
+                             lo=[interval(k)[0] for k in keys], hi=[interval(k)[1] for k in keys],
+                             short=[SHORT[k] for k in keys], left=[k in LEFT for k in keys])
+df["Model"] = df.label
+df["Cost"] = [usd(k) for k in keys]
+df["Index"] = df.value.map(num)
+df["95% interval"] = [ci_text(a, b) for a, b in zip(df.lo, df.hi)]
+tip = ["Model:N", "Cost:N", "Index:N", "95% interval:N"]
+COST_TICKS = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10]
+x = vl.X("cost:Q", title="Cost of all 13,510 questions",
+         scale=vl.Scale(type="log", domain=[0.005, 20], nice=False),
+         axis=vl.Axis(grid=True, values=COST_TICKS,
+                      labelExpr="datum.value >= 1 ? '$' + format(datum.value, '.0f') "
+                                ": '$' + format(datum.value, '.2f')"))
+y = vl.Y("value:Q", title=INDEX_TITLE, scale=vl.Scale(domain=[0, 60], nice=False),
+         axis=vl.Axis(grid=True, values=[0, 10, 20, 30, 40, 50, 60]))
+base = vl.Chart(df).encode(x=x)
+chart = vl.layer(
+    base.mark_rule(strokeWidth=1.6, opacity=0.7).encode(y=vl.Y("lo:Q"), y2="hi:Q",
+                                                          color=KIND_COLOR, tooltip=tip),
+    base.mark_point(filled=True, size=70, opacity=1).encode(y=y, color=KIND_COLOR, tooltip=tip),
+    base.transform_filter("datum.left").mark_text(align="right", dx=-9, fontSize=13)
+        .encode(y="value:Q", text="short:N", color=KIND_COLOR),
+    base.transform_filter("!datum.left").mark_text(align="left", dx=9, fontSize=13)
+        .encode(y="value:Q", text="short:N", color=KIND_COLOR),
+).properties(height=380)
+finish("cost", chart,
+       description='Scatter plot of Brier index against cost. Claude Sonnet 5.5 is top right ($10.20, index 49). Claude Haiku 5.5 costs $0.51 for an index of 34. Perplexity Decider Flash v1.2 ($0.03) and Nace.AI Drex v2.0 ($0.11) score about 23, and Perplexity Decider v1.2 ($0.05) scores 11.')
+```
+
+```{python}
+BOTTOM = ["clef-share", "jev-1.14-share", "gpt-6-luna-decisions-share"]
+
+
+def mshare(k):
+    """Share of the distance from a perfect index that miscalibration accounts for, in percent."""
+    return 100 * alt.loc[k, "miscal"] / (100 - alt.loc[k, "brier"])
+
+
+def mrange(ks):
+    return f"{min(mshare(k) for k in ks):.0f}% to {max(mshare(k) for k in ks):.0f}%"
+```
+
+```{python}
+def v(metric, k, digits=2):
+    return num(alt.loc[k, metric], digits)
+
+
+from simbench_di.score import read_jsonl  # noqa: E402
+
+_qs = [r["questions"]["q"] for r in read_jsonl(simbench_path("data/processed/suite/rows.jsonl.gz"))]
+N_ROWS, N_TWO = len(_qs), sum(len(q["criteria"]) == 2 for q in _qs)
+assert {q["type"] for q in _qs} == {"choice"}
+assert (N_ROWS, N_TWO) == (13510, 3307)
+assert all(alt.loc[k, "beta_choice"] < 1 for k in [S, H] + SETUPS)
+```
+
+## Overconfidence explains most of the gap between decision models, but not why the best-performing ones trail Haiku
+
+A model can miss a group's shares in two ways. It can be **miscalibrated**: right about which way
+people lean but wrong about how far. Or it can lack **resolution**: wrong about which way people
+lean in the first place. To separate the two, I rescale each model's answers toward or away from
+a uniform guess by the single factor that scores best. The factor is one number per model, the same
+for every question in all 24 datasets, not fitted question by question. It is the model's
+**calibration slope**: 1 is calibrated, and below 1 is overconfident. The error the rescaling
+removes is calibration, and the error left over is resolution. @sec-calibration gives the math.
+
+```{python}
+import numpy as np
+
+toy_q = np.array([0.20, 0.35, 0.45, 0.55, 0.65, 0.80])
+TOY = {
+    "Calibrated": toy_q,
+    "Overconfident": 0.5 + 1.6 * (toy_q - 0.5),
+    "Low resolution": np.array([0.35, 0.20, 0.55, 0.80, 0.45, 0.65]),
+}
+
+
+def toy_stats(p):
+    x, y = p - 0.5, toy_q - 0.5
+    slope = (x * y).sum() / (x * x).sum()
+    res = (x * y).sum() / np.sqrt((x * x).sum() * (y * y).sum())
+    skill = 1 - ((p - toy_q) ** 2).sum() / ((0.5 - toy_q) ** 2).sum()
+    fixed = 0.5 + slope * x  # the best rescaling: by the slope
+    fixed_skill = 1 - ((fixed - toy_q) ** 2).sum() / ((0.5 - toy_q) ** 2).sum()
+    return slope, res, skill, fixed_skill
+
+
+ts = {k: toy_stats(p) for k, p in TOY.items()}
+```
+
+A made-up example shows the difference (@fig-stretch). Take six yes/no questions on which a group
+says "yes" in shares from 20% to 80%, and three models. The *overconfident* model has the shares in
+the right order but pushes each answer 1.6 times as far from 50%. The *underconfident* model pulls
+each answer to 0.6 times as far. The *low-resolution* model reports the same six numbers as the
+group, so it is exactly as confident, but attaches them to the wrong questions. The overconfident
+and low-resolution models have the same slope, about 0.6, for different reasons. Rescaling moves
+the first two models' answers exactly onto the group's shares: all their error was calibration.
+It moves the low-resolution model's answers toward 50% but leaves them scattered, and raises its
+Brier skill from `{python} f"{ts['Low resolution'][2]:.2f}"` only to
+`{python} f"{ts['Low resolution'][3]:.2f}"`: most of its error is left after rescaling. The
+best-performing models look more like the low-resolution case.
+
+```{python}
+#| label: fig-stretch
+#| fig-cap: "Rescaling three made-up models on six yes/no questions. Each point is a question, with the model's probability of yes across and the group's share saying yes up; the dashed line is perfect calibration. Hollow points: the model's answers as given. Filled points: the answers rescaled toward or away from 50% by the model's calibration slope. Blue segments: the error left after rescaling. Bottom: each model's distance from perfect (1 minus its Brier skill), split into the part rescaling removes and the part left after it."
+#| fig-alt: "Three scatter plots and a bar chart. Overconfident (slope 0.62): points move inward onto the diagonal. Underconfident (slope 1.67): points move outward onto the diagonal. Low resolution (slope 0.61): points move inward but stay scattered around the diagonal, with blue segments for the error left after rescaling. Bars: overconfident loss 0.36 and underconfident 0.16, all removed by rescaling; low resolution 0.78, of which 0.15 is removed and 0.63 left."
+STRETCH = {
+    "Overconfident": TOY["Overconfident"],
+    "Underconfident": 0.5 + 0.6 * (toy_q - 0.5),
+    "Low resolution": TOY["Low resolution"],
+}
+fig, axd = plt.subplot_mosaic([list(STRETCH), ["bars"] * 3], figsize=(WIDTH, 5.6),
+                              height_ratios=[3, 1.2])
+parts = {}
+for name, p in STRETCH.items():
+    slope, res, skill, fixed_skill = toy_stats(p)
+    rescaled = 0.5 + slope * (p - 0.5)
+    ax = axd[name]
+    ax.plot([0, 1], [0, 1], color=REF_LINE, ls=(0, (4, 3)), lw=1, zorder=1)
+    ax.hlines(toy_q, p, rescaled, color=LIGHT, lw=2, zorder=2)
+    ax.vlines(rescaled, rescaled, toy_q, color=BLUE, lw=2, zorder=2)
+    ax.plot(p, toy_q, "o", ms=7, mfc="white", mec=GREY, mew=1.6, ls="none", zorder=3, clip_on=False)
+    ax.plot(rescaled, toy_q, "o", ms=7, mfc=GREY, mec=GREY, ls="none", zorder=4)
+    ax.set(xlim=(0, 1), ylim=(0, 1), aspect="equal", xticks=[0.2, 0.5, 0.8], yticks=[0.2, 0.5, 0.8])
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:.0%}"))
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:.0%}"))
+    ax.grid(axis="both", visible=True)
+    ax.set_title(f"{name}\nslope {slope:.2f}", fontsize=11.5)
+    ax.set_xlabel("Model's probability of yes")
+    if name == "Overconfident":
+        ax.set_ylabel("Group's share saying yes")
+        ax.legend(handles=[
+            Line2D([], [], marker="o", ls="none", mfc="white", mec=GREY, mew=1.6, label="as given"),
+            Line2D([], [], marker="o", ls="none", mfc=GREY, mec=GREY, label="rescaled")],
+            loc="upper left", handletextpad=0.2, borderaxespad=0.2, fontsize=9.5)
+    parts[name] = (fixed_skill - skill, 1 - fixed_skill)
+ax = axd["bars"]
+names = list(STRETCH)[::-1]
+removed = [parts[n][0] for n in names]
+left_over = [parts[n][1] for n in names]
+ax.barh(names, removed, height=0.6, color=LIGHT)
+ax.barh(names, left_over, left=removed, height=0.6, color=BLUE)
+lr = parts["Low resolution"]
+ax.text(lr[0] / 2, "Low resolution", "removed", ha="center", va="center", color=INK, fontsize=9.5)
+ax.text(lr[0] + lr[1] / 2, "Low resolution", "left after rescaling", ha="center", va="center",
+        color="white", fontsize=9.5)
+ax.set_xlim(0, 1)
+ax.set_xticks([0, 0.5, 1])
+ax.grid(axis="y", visible=False)
+ax.grid(axis="x", visible=True)
+ax.set_xlabel("Loss (1 − Brier skill)")
+ax.set_title("Where each model's loss comes from", fontsize=11.5)
+plt.show()
+```
+
+```{python}
+bb = pd.read_csv(RESULTS / "alt-benchmarks.csv")
+D = "drex-v2.0-share"
+
+
+def ci(metric, comparison, digits=2):
+    r = altb[(altb.metric == metric) & (altb.comparison == comparison)].iloc[0]
+    return f"{num(r.lo, digits)} to {num(r.hi, digits)}"
+
+
+def ci_neg(metric, comparison, digits=1):
+    """Interval for the reversed difference (second minus first)."""
+    r = altb[(altb.metric == metric) & (altb.comparison == comparison)].iloc[0]
+    return f"{num(-r.hi, digits)} to {num(-r.lo, digits)}"
+
+
+def loss_share(k):
+    return f"{100 * alt.loc[k, 'miscal'] / (100 - alt.loc[k, 'brier']):.0f}%"
+
+
+def cal_gap_share(k):
+    """Share of k's gap to Haiku that disappears when both are rescaled."""
+    given = alt.loc[H, "brier"] - alt.loc[k, "brier"]
+    rescaled = alt.loc[H, "brier_recal"] - alt.loc[k, "brier_recal"]
+    return 100 * (1 - rescaled / given)
+
+
+WEAK3 = BOTTOM
+CAL_SHORT = {S: "Sonnet", H: "Haiku", "drex-v2.0-share": "Drex",
+             "decider-flash-v1.2-share": "Decider Flash", "decider-v1.2-share": "Decider",
+             "clef-share": "Clef", "jev-1.14-share": "Jev", "gpt-6-luna-decisions-share": "Luna"}
+```
+
+**Rescaling closes most of the bottom three's gap to Haiku** (@fig-recal). Their slopes are
+`{python} range_of(LOWER, 2, "beta_choice")`, far below 1, while their resolution is in the same
+band as the other decision models'.
+
+- Miscalibration accounts for `{python} min(loss_share(k) for k in WEAK3)` to
+  `{python} max(loss_share(k) for k in WEAK3)` of their distance from a perfect score
+  (@fig-cal-loss).
+- Rescaled, all three beat a uniform guess, from
+  `{python} v("brier_recal", "gpt-6-luna-decisions-share", 1)` (Luna) to
+  `{python} v("brier_recal", "clef-share", 1)` (Clef). Clef, rescaled, is close to the best-performing models
+  rescaled.
+- With both rescaled, `{python} f"{min(cal_gap_share(k) for k in WEAK3):.0f}%"` to
+  `{python} f"{max(cal_gap_share(k) for k in WEAK3):.0f}%"` of each one's gap to Haiku
+  disappears.
+- After rescaling, all six decision models bunch together, at
+  `{python} range_of(SETUPS, 1, "brier_recal")`. Their resolution spans only
+  `{python} range_of(SETUPS, 2, "r_all")`.
+
+**Calibration alone doesn't explain why the best-performing models trail Haiku** (@fig-calibration).
+They are about as well calibrated as Haiku but have less resolution. Rescaled, Drex scores
+`{python} v("brier_recal", D, 1)`, level with Haiku as given (`{python} v("brier", H, 1)`), but
+Haiku rescaled moves ahead again, to `{python} v("brier_recal", H, 1)`.
+
+- Drex's slope is `{python} v("beta_choice", D)`, lower than Haiku's
+  `{python} v("beta_choice", H)` by `{python} num(alt.loc[H, "beta_choice"] - alt.loc[D, "beta_choice"], 2)`
+  (95% interval `{python} ci("beta_choice", f"{H} - {D}")`). Decider Flash's,
+  `{python} v("beta_choice", "decider-flash-v1.2-share")`, is level with Haiku's.
+- Their resolution is lower: `{python} v("r_all", D)` for Drex and
+  `{python} v("r_all", "decider-flash-v1.2-share")` for Decider Flash, against
+  `{python} v("r_all", H)` for Haiku (95% interval for Haiku's lead over Drex
+  `{python} ci("r_all", f"{H} - {D}")`).
+- Of Drex's `{python} num(alt.loc[H, "brier"] - alt.loc[D, "brier"])`-point gap to Haiku,
+  `{python} num(alt.loc[D, "miscal"] - alt.loc[H, "miscal"])` points
+  (95% interval `{python} ci_neg("miscal", f"{H} - {D}")`) are calibration. The other
+  `{python} num(alt.loc[H, "brier_recal"] - alt.loc[D, "brier_recal"])` points
+  (95% interval `{python} ci("brier_recal", f"{H} - {D}", 1)`) remain after both are rescaled:
+  that is resolution.
+- Miscalibration accounts for only `{python} mrange(BEST)` of their distance from a perfect
+  score, close to Haiku's `{python} f"{mshare(H):.0f}%"` and Sonnet's
+  `{python} f"{mshare(S):.0f}%"`.
+
+**Every model is somewhat overconfident, Claude included.** Every slope is below 1: Haiku's is
+`{python} v("beta_choice", H)` (95% interval `{python} ci("beta_choice", H)`) and Sonnet's
+`{python} v("beta_choice", S)`. Each one's answers stray further from a uniform guess than what it
+knows justifies.
+
+**The rescaling holds up out of sample.** The slopes above are fitted to the same questions they
+score, which flatters them. For an *honest* rescaled index, I fit each model's slope without one
+dataset (and, for a survey, without its other version), rescale that dataset's answers with it,
+and repeat for every dataset. Someone using a decision model on a new kind of question would be in
+the same position. The honest index is at most
+`{python} num((alt.loc[[S, H] + SETUPS, "brier_recal"] - alt.loc[[S, H] + SETUPS, "brier_honest"]).max())`
+points below the in-sample one for any model, so one slope carries over between datasets
+(@fig-recal). Honestly rescaled, Drex scores `{python} v("brier_honest", D, 1)` (95% interval
+`{python} ci("brier_honest", D, 1)`), level with Haiku as given, and the bottom three still beat a
+uniform guess, at `{python} range_of(LOWER, 1, "brier_honest")`.
+
+```{python}
+#| label: fig-calibration
+#| fig-cap: "Calibration slope (left; 1 is calibrated, below 1 overconfident) and resolution (right; noise-corrected correlation between the answer and the group's shares) for each model, each fitted once over all 24 datasets with every dataset weighted equally, as in the index. Refused questions count as a uniform guess. Lines are 95% intervals from a bootstrap that resamples questions; most are narrower than the points. Decision models use the share sentence. Claude Sonnet 5.5 and Haiku 5.5 (blue) for reference."
+#| fig-alt: "Two dot plots side by side. Calibration slopes: Claude Sonnet 5.5 0.77 and Haiku 0.70; Perplexity Decider Flash v1.2 0.69, Nace.AI Drex v2.0 0.64, Perplexity Decider v1.2 0.59; Clef 0.47, Jev 0.39, and Luna 0.32. Resolution: Sonnet 0.74 and Haiku 0.64; decision models 0.47 to 0.59."
+rows = [S, H] + SETUPS
+
+
+def bounds(metric):
+    r = altb[altb.metric == metric].set_index("comparison")
+    return r.lo.to_dict(), r.hi.to_dict()
+
+
+def metric_frame(metric, name):
+    lo, hi = bounds(metric)
+    df = rows_frame(rows).assign(value=[alt.loc[k, metric] for k in rows],
+                                 lo=[lo[k] for k in rows], hi=[hi[k] for k in rows])
+    df["Model"] = df.label
+    df[name] = df.value.map(lambda v: num(v, 2))
+    df["95% interval"] = [ci_text(a, b, 2) for a, b in zip(df.lo, df.hi)]
+    return df
+
+
+slope = dot_chart(metric_frame("beta_choice", "Slope"), "Calibration slope (1 = calibrated)",
+                  refs=(1,), domain=[0, 1.05], step=0.25, width=230,
+                  tooltip=["Model:N", "Slope:N", "95% interval:N"])
+res = dot_chart(metric_frame("r_all", "Resolution"), "Resolution", refs=(), domain=[0, 1.05],
+                step=0.25, labels=False, width=230,
+                tooltip=["Model:N", "Resolution:N", "95% interval:N"])
+finish("calibration", vl.hconcat(slope, res, spacing=16), container=False,
+       description='Two dot plots side by side. Calibration slopes: Claude Sonnet 5.5 0.77 and Haiku 0.70; Perplexity Decider Flash v1.2 0.69, Nace.AI Drex v2.0 0.64, Perplexity Decider v1.2 0.59; Clef 0.47, Jev 0.39, and Luna 0.32. Resolution: Sonnet 0.74 and Haiku 0.64; decision models 0.47 to 0.59.')
+```
+
+```{python}
+#| label: fig-recal
+#| fig-cap: "Brier index of each model as given (hollow) and after an honest linear rescaling (filled): each dataset's answers are rescaled by a slope fitted on the other datasets, so no dataset helps fit its own rescaling. The line between them is the cost of miscalibration. The tooltip also gives the in-sample rescaled index, with the slope fitted to every dataset, which is at most about a point higher. Decision models use the share sentence. Claude Sonnet 5.5 and Haiku 5.5 (blue) for reference."
+#| fig-alt: "Dot plot with arrows. Sonnet rises from 49 to 53 and Haiku from 34 to 41. Drex rises from 24 to 34, Decider Flash from 23 to 28, and Decider from 11 to 21. Clef rises from −8 to 31, Jev from −34 to 23, and Luna from −78 to 22."
+rec_rows = [S, H] + sorted(SETUPS, key=lambda k: -alt.loc[k, "brier_honest"])
+
+long = pd.concat([
+    rows_frame(rec_rows).assign(series="as given", value=[alt.loc[k, "brier"] for k in rec_rows]),
+    rows_frame(rec_rows).assign(series="honest rescaling", value=[alt.loc[k, "brier_honest"] for k in rec_rows]),
+])
+given = {k: alt.loc[k, "brier"] for k in rec_rows}
+rescaled = {k: alt.loc[k, "brier_honest"] for k in rec_rows}
+long["Model"] = long.label
+long["As given"] = long.setup.map(lambda k: num(given[k]))
+long["Honest rescaling"] = long.setup.map(lambda k: num(rescaled[k]))
+long["In-sample rescaling"] = long.setup.map(lambda k: num(alt.loc[k, "brier_recal"]))
+long["Cost of miscalibration"] = long.setup.map(lambda k: num(rescaled[k] - given[k]))
+
+finish("recal", range_chart(long, INDEX_TITLE,
+                   [("as given", "circle", False), ("honest rescaling", "circle", True)],
+                   domain=[-85, 65],
+                   tooltip=["Model:N", "As given:N", "Honest rescaling:N", "In-sample rescaling:N",
+                            "Cost of miscalibration:N"],
+                   key="○ as given\u2003\u2003● honest rescaling"),
+       description='Dot plot with arrows. Sonnet rises from 49 to 53 and Haiku from 34 to 41. Drex rises from 24 to 34, Decider Flash from 23 to 28, and Decider from 11 to 21. Clef rises from −8 to 31, Jev from −34 to 23, and Luna from −78 to 22.')
+```
+
+```{python}
+#| label: fig-cal-loss
+#| fig-cap: "Each model's distance from a perfect index (100 minus its index), split into the part that rescaling by its slope removes (light) and the part left after it (blue), as in the bottom panel of @fig-stretch. In-sample rescaling, so the split is exact. Decision models use the share sentence."
+#| fig-alt: "Stacked horizontal bars of each model's distance from a perfect index. Sonnet's is 51 points and Haiku's 66, of which rescaling removes 5 and 8. Drex, Decider Flash, and Decider are at 76 to 89, of which rescaling removes 6 to 11. Clef, Jev, and Luna are at 108 to 178, of which rescaling removes 40, 58, and 100."
+loss_order = sorted([S, H] + SETUPS, key=lambda k: alt.loc[k, "brier"])
+names_l = [CAL_SHORT[k] for k in loss_order]
+removed_l = [alt.loc[k, "miscal"] for k in loss_order]
+left_l = [100 - alt.loc[k, "brier_recal"] for k in loss_order]
+fig, ax = plt.subplots(figsize=(WIDTH, 3.6))
+ax.barh(names_l, left_l, height=0.6, color=BLUE, label="left after rescaling")
+ax.barh(names_l, removed_l, left=left_l, height=0.6, color=LIGHT, label="removed by rescaling")
+ax.set_xlabel("Distance from a perfect index (index points)")
+ax.grid(axis="y", visible=False)
+ax.grid(axis="x", visible=True)
+ax.legend(loc="upper right", fontsize=9.5)
+plt.show()
+```
+
+```{python}
+OTHER3 = [k for k in SETUPS if k not in WEAK3]
+assert peak.loc[OTHER3, "mean_confidence"].max() < peak.loc["human", "mean_confidence"]
+assert peak.loc[WEAK3, "mean_confidence"].min() > peak.loc["human", "mean_confidence"]
+
+
+def conf_range(ks):
+    v = peak.loc[ks, "mean_confidence"]
+    return f"{num(v.min(), 2)} to {num(v.max(), 2)}"
+```
+
+**Overconfident doesn't mean more confident than the groups.** To measure how far an answer
+leans toward its top option, I use [the confidence that Jev reports](https://docs.typesafe.ai/confidence) with its multiple-choice answers, $(p_{\max} - 1/K) / (1 - 1/K)$:
+0 for a uniform answer and 1 for all the weight on one option. The groups' own shares average
+`{python} num(peak.loc["human", "mean_confidence"], 2)`. The best-performing models and Decider
+average `{python} conf_range(OTHER3)`, so their predicted shares are less
+extreme than the actual shares. They are still overconfident, because they track those shares
+loosely, and a forecaster who knows less should stay even closer to a uniform guess. The bottom
+three, by contrast, are more confident than the groups, at
+`{python} conf_range(WEAK3)`.
+
+## Decider and Drex mostly improve on their base models' calibration {#sec-bases}
+
+```{python}
+QD, QX = "qwen3.8-27b", "qwen3.6-35b-a3b"
+
+
+def lohi(metric, comparison):
+    r = altb[(altb.metric == metric) & (altb.comparison == comparison)].iloc[0]
+    return r.lo, r.hi
+
+
+def diff(metric, a, b, digits=1):
+    """Difference a minus b with its 95% interval, as text."""
+    lo, hi = lohi(metric, f"{a} - {b}")
+    est = alt.loc[a, metric] - alt.loc[b, metric]
+    return f"{num(est, digits)} (95% interval {num(lo, digits)} to {num(hi, digits)})"
+
+
+def level(metric, comparison):
+    lo, hi = lohi(metric, comparison)
+    return lo < 0 < hi
+
+
+# Decider: ahead of its base as given (question only), level with it once both are rescaled.
+assert lohi("brier", f"decider-v1.2 - {QD}")[0] > 0
+assert level("brier", f"decider-v1.2-share - {QD}")
+assert level("brier_honest", f"decider-v1.2 - {QD}")
+assert level("r_all", f"decider-v1.2 - {QD}")
+# Drex: ahead of its base as given and rescaled, with higher resolution.
+assert alt.loc[QX, "brier"] < 0
+assert all(lohi(m, f"drex-v2.0-share - {QX}")[0] > 0 for m in ("brier", "brier_honest", "r_all"))
+assert sorted(alt.loc[SETUPS + [QX], "beta_choice"].sort_values().index[:3]) == sorted(
+    ["gpt-6-luna-decisions-share", "jev-1.14-share", QX])
+# Neither base reaches Haiku, even rescaled.
+assert all(lohi("brier_honest", f"{H} - {b}")[0] > 0 for b in BASES)
+```
+
+Decider and Drex are fine-tuned from open generative models: Qwen3.8-27B for Decider and
+Qwen3.6-35B-A3B for Drex. Running the two bases on the same questions shows what the fine-tuning
+adds. The bases got SimBench's verbalized prompt, the one Claude gets, with reasoning turned off
+(@sec-prompts), so the wording differs as well as the training. To bracket the wording,
+@tbl-bases shows each decision model both with the share sentence and with the question only.
+Decider Flash is left out, because its base, Qwen3.5-4B, isn't on OpenRouter.
+
+```{python}
+#| label: tbl-bases
+#| tbl-cap: "Each decision model next to the open model it is fine-tuned from, on all 13,510 questions. Honest rescaling, calibration slope, and resolution as in @fig-recal and @fig-calibration. Brackets are 95% intervals from the question bootstrap. The base models get SimBench's verbalized prompt with reasoning off; the decision models get the question only or the question with the share sentence."
+
+
+def cell(metric, k, digits):
+    lo, hi = lohi(metric, k)
+    return f"{num(alt.loc[k, metric], digits)} [{ci_text(lo, hi, digits)}]"
+
+
+base_rows = [QD, "decider-v1.2", "decider-v1.2-share", QX, "drex-v2.0", "drex-v2.0-share"]
+Markdown(pd.DataFrame([
+    {"Model": NAMES[k] + (", share sentence" if k.endswith("-share") else ""),
+     "Index": cell("brier", k, 1),
+     "Honestly rescaled": cell("brier_honest", k, 1),
+     "Calibration slope": cell("beta_choice", k, 2),
+     "Resolution": cell("r_all", k, 2)}
+    for k in base_rows
+]).to_markdown(index=False, disable_numparse=True, colalign=["left"] + ["right"] * 4))
+```
+
+**Decider's gain over its base is calibration.**
+
+- Asked the question only, Decider scores `{python} num(alt.loc["decider-v1.2", "brier"])`
+  and its base `{python} num(alt.loc[QD, "brier"])`, a difference of
+  `{python} diff("brier", "decider-v1.2", QD)`. With the share sentence, Decider is level with
+  its base: `{python} diff("brier", "decider-v1.2-share", QD)`.
+- Its calibration slope is closer to 1, `{python} v("beta_choice", "decider-v1.2")` against
+  `{python} v("beta_choice", QD)`.
+- Rescaled honestly, the two are level, a difference of
+  `{python} diff("brier_honest", "decider-v1.2", QD)`, and so is their resolution,
+  `{python} diff("r_all", "decider-v1.2", QD, 3)`. On these questions, rescaling the base's
+  answers by one number gets as close to the groups' shares as Decider does.
+
+**Drex improves on a badly overconfident base.**
+
+- Qwen3.6-35B-A3B scores `{python} num(alt.loc[QX, "brier"])`, worse than a uniform guess. Its
+  calibration slope, `{python} v("beta_choice", QX)`, is lower than any decision model's except
+  Jev's and Luna's.
+- Drex with the share sentence scores `{python} num(alt.loc["drex-v2.0-share", "brier"])`, a gain
+  of `{python} diff("brier", "drex-v2.0-share", QX)`.
+- Most of that gain is calibration, but not all. Rescaled honestly, Drex still leads its base by
+  `{python} diff("brier_honest", "drex-v2.0-share", QX)`, and its resolution is higher by
+  `{python} diff("r_all", "drex-v2.0-share", QX, 3)`.
+
+**Neither base reaches Haiku, even rescaled.** Rescaled honestly, Haiku leads Qwen3.8-27B by
+`{python} diff("brier_honest", H, QD)` and Qwen3.6-35B-A3B by
+`{python} diff("brier_honest", H, QX)`.
+
+**The bases cost more to run here than their decision models.** All 13,510 questions cost about
+`{python} usd(QD)` for Qwen3.8-27B and `{python} usd(QX)` for Qwen3.6-35B-A3B, against
+`{python} usd("decider-v1.2-share")` for Decider and `{python} usd("drex-v2.0-share")` for Drex.
+The run files don't record the bases' cost per request, so these totals come from the API key's
+daily spend on OpenRouter and are approximate.
+
+## The gap is in opinion surveys
+
+```{python}
+DEC = [k for k in SETUPS]
+dec_b = bb[bb.setup.isin(DEC)]
+best_b = dec_b.loc[dec_b.groupby("track").gap_haiku.idxmin()].set_index("track")
+hk_b = bb[bb.setup == H].set_index("track")
+gaps = pd.DataFrame({
+    "haiku": hk_b.brier, "haiku_lo": hk_b.brier_lo, "haiku_hi": hk_b.brier_hi,
+    "min_gap": best_b.gap_haiku, "min_lo": best_b.gap_haiku_lo, "min_hi": best_b.gap_haiku_hi,
+    "median_gap": dec_b.groupby("track").gap_haiku.median(),
+})
+trails, beats = gaps[gaps.min_lo > 0], gaps[gaps.min_hi < 0]
+best_on = dec_b.loc[dec_b.groupby("track").brier.idxmax()].setup
+SURVEYS = {"Afrobarometer", "ESS", "ISSP", "LatinoBarometro", "OpinionQA", "GlobalOpinionQA", "TISP"}
+n_surveys = sum(t.split("/")[1] in SURVEYS for t in gaps.index)
+in_surveys = gaps.index.str.split("/").str[1].isin(SURVEYS)
+
+
+
+def bench_names(df):
+    """Benchmark names for prose, marking the grouped surveys."""
+    return [t.split("/")[1] + (" (grouped)" if t.startswith("Grouped/") else "") for t in df.index]
+
+
+below_uniform = bench_names(gaps[gaps.haiku < 0])
+
+
+survey_behind = int((gaps.loc[in_surveys, "min_gap"] > 0).sum())
+survey_ahead = bench_names(gaps[in_surveys & (gaps.min_gap <= 0)])
+assert all(t.split("/")[1] in SURVEYS for t in trails.index)
+assert not any(t.split("/")[1] in SURVEYS for t in beats.index)
+```
+
+Decision models trail Haiku on opinion surveys and keep up with it elsewhere (@fig-gaps). In
+hindsight this makes some sense: most of the other datasets are closer to decisions, while the
+surveys ask what people think. Here the surveys are the seven opinion surveys and their grouped
+versions. That includes TISP, which SimBench files under judgment.
+
+**On opinion surveys, even the best decision model trails Haiku.** Taking the best of the six on
+each dataset, it is behind Haiku on `{python} survey_behind` of the
+`{python} int(in_surveys.sum())` survey datasets (seven surveys, five of them also in grouped
+form), all but `{python} and_list(survey_ahead)`, by a median of
+`{python} num(gaps.loc[in_surveys, 'min_gap'].median())` points. Where the 95% interval for the
+gap excludes 0, it is behind on `{python} len(trails)`, every one a survey
+(`{python} and_list(bench_names(trails))`).
+
+**Elsewhere, the top decision models are level with Haiku.** On the `{python} N_OTHER` datasets
+outside the surveys, Drex is reliably ahead of Haiku on `{python} TOP[D][False]["ahead"]` and
+reliably behind on `{python} TOP[D][False]["behind"]`; Decider Flash is ahead on
+`{python} TOP["decider-flash-v1.2-share"][False]["ahead"]` and behind on
+`{python} TOP["decider-flash-v1.2-share"][False]["behind"]`. Taking the best of the six on each
+dataset, some decision model is reliably ahead on `{python} len(beats)`, none of them a survey
+(`{python} and_list(bench_names(beats))`).
+
+**The typical decision model still trails almost everywhere.** The median decision model trails
+Haiku on `{python} int((gaps.median_gap > 0).sum())` of the 24 datasets, by a median of
+`{python} num(gaps.median_gap.median())` points, including
+`{python} int(((gaps.median_gap > 0) & ~in_surveys).sum())` of the
+`{python} int((~in_surveys).sum())` datasets outside the surveys.
+
+Two caveats. Picking the best of six on each dataset flatters the decision models, which only
+strengthens the survey result, and no single model is best everywhere:
+`{python} best_on.nunique()` of the six are best on at least one dataset. And some datasets are
+hard for everyone: Haiku itself does worse than a uniform guess on
+`{python} and_list(below_uniform)`. Because the index weights datasets equally, the surveys' share
+of the overall gap comes from their number, `{python} n_surveys` of the 24 datasets, not from how
+many questions they have.
+
+```{python}
+#| label: fig-gaps
+#| fig-cap: "Datasets grouped into panels: the single-group datasets by SimBench's four types of behavior, and the five grouped surveys together. Left column: Claude Haiku 5.5's Brier skill on each dataset (0 = uniform guess, 1 = true shares), with 95% bootstrap intervals, as a measure of how hard the dataset is. Right column: each decision model's gap to Haiku in index points (Haiku's skill minus the model's, times 100; positive = Haiku better), one point per model, with the share sentence. The gap axis is linear between −50 and 50 and logarithmic beyond, so that Jev's gap of more than 400 points on the Big Five fits. Within each panel, datasets are sorted by the decision models' median gap to Haiku, smallest (best) at the top."
+#| fig-alt: "Five pairs of panels: decision-making, self-assessment, judgment, and problem-solving for the single-group datasets, and the grouped surveys. On the decision-making and problem-solving datasets, most decision models are left of zero (better than Haiku). On the opinion surveys, nearly all are right of zero (worse than Haiku). Jev and Luna are far right of zero on many datasets, up to more than 400 points for Jev on the Big Five."
+SETUP_ORDER = [SH[m] for m in DECISION]
+gap_by = bb.set_index(["setup", "track"]).gap_haiku
+PANELS = [(f"{c}", [f"Pop/{d}" for d in TYPES[c][1]]) for c in TYPES]
+PANELS.append(("Grouped surveys", [t for t in gaps.index if t.startswith("Grouped/")]))
+median_gap = gap_by.loc[SETUP_ORDER].groupby(level="track").median()
+PANELS = [(title, sorted([t for t in ts if t in gaps.index], key=lambda t: median_gap[t]))
+          for title, ts in PANELS]
+
+
+def ds_name(t):
+    return t.split("/")[1] + (" (grouped)" if t.startswith("Grouped/") else "")
+
+
+GAP_TICKS = [-100, 0, 50, 100, 200, 500]
+ext = int(7.6 * max(len(ds_name(t)) for _, ts in PANELS for t in ts)) + 10
+rows_out = []
+for i, (title, ts) in enumerate(PANELS):
+    last = i == len(PANELS) - 1
+    names = [ds_name(t) for t in ts]
+    hk = pd.DataFrame({"label": names,
+                       "value": [gaps.loc[t, "haiku"] for t in ts],
+                       "lo": [gaps.loc[t, "haiku_lo"] for t in ts],
+                       "hi": [gaps.loc[t, "haiku_hi"] for t in ts]})
+    hk["Dataset"] = hk.label
+    hk["Haiku Brier skill"] = hk.value.map(lambda v: num(v, 2))
+    hk["95% interval"] = [ci_text(a, b, 2) for a, b in zip(hk.lo, hk.hi)]
+    for c in ("value", "lo", "hi"):
+        hk[c] = hk[c].clip(-1, 1)
+    gp = pd.DataFrame([{"label": ds_name(t), "Dataset": ds_name(t), "Model": NAMES[k],
+                        "value": gap_by[(k, t)], "Gap to Haiku": f"{num(gap_by[(k, t)])} points"}
+                       for t in ts for k in SETUP_ORDER])
+    y = vl.Y("label:N", sort=names, axis=vl.Axis(grid=False, title=None, labelLimit=400,
+                                                 minExtent=ext, maxExtent=ext))
+    y_blank = vl.Y("label:N", sort=names, axis=vl.Axis(labels=False, grid=False, title=None))
+    hx = vl.X("value:Q", title="Haiku's Brier skill" if last else None,
+              scale=vl.Scale(domain=[-1, 1], nice=False),
+              axis=vl.Axis(grid=True, values=[-1, 0, 1], labels=last, format="d",
+                           labelExpr="replace(datum.label, '-', '−')"))
+    hb = vl.Chart(hk).encode(y=y)
+    left = vl.layer(
+        ref_rules([0]),
+        hb.mark_rule(strokeWidth=2, color=BLUE).encode(x=vl.X("lo:Q"), x2="hi:Q"),
+        hb.mark_point(filled=True, size=55, color=BLUE, opacity=1).encode(
+            x=hx, tooltip=["Dataset:N", "Haiku Brier skill:N", "95% interval:N"]),
+    ).properties(width=150, height=ROW * len(ts), title=vl.TitleParams(title, fontSize=14))
+    gx = vl.X("value:Q", title=["Gap to Haiku (index points)", "positive = Haiku better"] if last
+              else None, scale=vl.Scale(type="symlog", constant=50, domain=[-150, 600], nice=False),
+              axis=vl.Axis(grid=True, values=GAP_TICKS, labels=last, format="d",
+                           labelExpr="replace(datum.label, '-', '−')"))
+    right = vl.layer(
+        ref_rules([0]),
+        vl.Chart(gp).mark_point(filled=True, size=45, color=GREY, opacity=0.6, clip=True).encode(
+            x=gx, y=y_blank, tooltip=["Dataset:N", "Model:N", "Gap to Haiku:N"]),
+    ).properties(width=300, height=ROW * len(ts), title=vl.TitleParams(" ", fontSize=14))
+    rows_out.append(vl.hconcat(left, right, spacing=28))
+finish("gaps", vl.vconcat(*rows_out, spacing=8), container=False,
+       description='Five pairs of panels: decision-making, self-assessment, judgment, and problem-solving for the single-group datasets, and the grouped surveys. On the decision-making and problem-solving datasets, most decision models are left of zero (better than Haiku). On the opinion surveys, nearly all are right of zero (worse than Haiku). Jev and Luna are far right of zero on many datasets, up to more than 400 points for Jev on the Big Five.')
+```
+
+## Differences between groups are the companion post's subject
+
+The five grouped surveys test whether a model uses the group description at all. The companion
+post, [Do Decision Models Track How Groups Differ?](simbench-group-differences.html), takes that
+up. In brief, Decider tracks the differences a little better than Haiku, and the bottom three
+exaggerate them so much that one answer for every group would score better.
+
+# What this doesn't show {#sec-limits}
+
+**Only a few prompts were tried.** The decision models got three wordings
+(@sec-prompt-variants), and Claude got SimBench's own prompt. I did no prompt optimization or
+hill-climbing, so other wordings could bring the decision models closer to Haiku, or push them
+further away.
+
+**Some numbers are more optimistic, or less like-for-like, than they look.** The in-sample rescaled
+index fits each model's slope on the same questions it scores; the honest version, fitted on the
+other datasets, is at most
+`{python} num((alt.loc[[S, H] + SETUPS, "brier_recal"] - alt.loc[[S, H] + SETUPS, "brier_honest"]).max())`
+points lower, but it still assumes the new questions resemble SimBench's. The costs compare OpenRouter's per-request billing with Claude's batch prices, which
+are half the standard price. The best-of-six comparison on each dataset flatters the decision
+models, and its intervals ignore the selection. Refused questions count as a uniform guess, which
+pulls a model that refuses often toward 0.
+
+**The base models are what OpenRouter served.** The Qwen3.8-27B and Qwen3.6-35B-A3B runs used
+whichever provider OpenRouter routed each request to, and providers can serve different
+quantizations of the same weights. The decision models' own model cards name these bases, but I
+can't check that the decision models served through OpenRouter are built on these exact weights.
+Each base was run once, with one prompt.
+
+**The scope is SimBench.** @sec-extrapolation explains why the results may not carry over to other
+benchmarks. Its questions are multiple-choice. The between-group test covers only its five opinion
+surveys, so it says nothing about whether decision models track group differences in gambles,
+moral dilemmas, or judgments. The index is my construction, not SimBench's. The main
+result, every decision model below Haiku, holds under total variation, the log score, and three
+weightings, though the size of the gap changes (@tbl-scores, @fig-weights).
+
+```{python}
+qt = pd.read_csv(RESULTS / "question-types.csv").set_index(["ds", "label"])
+qt_all = qt.loc["All"]
+assert qt_all.questions.sum() == 2246 and qt_all.rows.sum() == 9828  # the label run covers every survey question
+
+from simbench_di.score import group_size, read_jsonl  # noqa: E402
+
+MEDIAN_N = float(np.median([group_size(r)[0] for r in read_jsonl(simbench_path("data/processed/suite/rows.jsonl.gz"))]))
+```
+
+**The surveys also ask for more than opinions.** I had Claude Haiku 5.5 label each of the
+`{python} f"{qt_all.questions.sum():,}"` distinct questions in the seven surveys, and spot-checked
+its labels. Of these, `{python} int(qt_all.loc["background", "questions"])` ask for a fact about the
+respondent or their household, such as their religion, marital status, or a parent's job. Another
+`{python} int(qt_all.loc["behavior", "questions"])` ask what the respondent does, such as how often they
+discuss politics. Because background questions are asked of many groups, they make up
+`{python} f"{qt_all.loc['background', 'pct_rows']:.0f}%"` of the
+`{python} f"{qt_all.rows.sum():,}"` survey questions scored. Behavior questions make up another
+`{python} f"{qt_all.loc['behavior', 'pct_rows']:.0f}%"`. In Afrobarometer, background questions
+alone are `{python} f"{qt.loc[('Afrobarometer', 'background'), 'pct_rows']:.0f}%"`. For
+a background question the target is a fact about the group. A model can score well on it by
+knowing a group's demographics, without simulating how its members form opinions or make choices.
+
+These models were used as they come, with one added sentence in the prompt. The open question is
+how well they would do if fine-tuned on group answer shares, the way SubPOP
+([Suh et al., 2025](https://arxiv.org/abs/2502.16761)) is built to fine-tune generative models. Another is how the results change when questions with options on a scale are treated as scales
+rather than as unordered options (@sec-design).
+
+# Appendix: methodology
+
+## SimBench datasets {#sec-simbench-datasets}
+
+The SimBench data are available on Hugging Face ([`pitehu/SimBench`](https://huggingface.co/datasets/pitehu/SimBench)) under CC BY-NC-SA 4.0.
+SimBench has 20 collections of questions, each with its own respondents, which it calls datasets. This post calls them *sources*. A *dataset* is a source's questions asked of single groups, or, for five surveys, the same questions asked of many demographic groups (the grouped version).
+
+```{python}
+#| label: tbl-datasets
+#| tbl-cap: "The 19 SimBench sources. Group description: the source's group description for its single-group dataset, with the part that changes from question to question in angle brackets; in the grouped surveys, each group adds one demographic attribute (or none). The full prompt prefixes it with SimBench's lead-in (see Prompts). Questions: test cases in the single-group dataset / the grouped survey. Respondents: median group size per question, in the same order (GlobalOpinionQA reports none; 1,000 or 1,200 is assumed). Descriptions and sources from the SimBench paper, Appendix L."
+from IPython.display import Markdown
+
+ABOUT = {
+    "Afrobarometer": "Opinion survey in more than 35 African countries (2023 wave)",
+    "ChaosNLI": "Natural language inference judgments",
+    "Choices13k": "Choices between two gambles",
+    "ConspiracyCorr": "Endorsement of 11 conspiracy theories",
+    "DICES": "Safety ratings of chatbot replies in adversarial conversations",
+    "ESS": "European Social Survey (waves 8 to 10)",
+    "GlobalOpinionQA": "World Values Survey and Pew Global Attitudes questions",
+    "ISSP": "International Social Survey Programme (2017 to 2021)",
+    "Jester": "How funny a joke is",
+    "LatinoBarometro": "Opinion survey in 18 Latin American countries (2023 wave)",
+    "MoralMachine": "Whom a self-driving car should save",
+    "MoralMachineClassic": "Three classic moral dilemmas",
+    "NumberGame": "Which numbers fit a rule (Tenenbaum's number game)",
+    "OSPsychBig5": "Big Five personality test items",
+    "OSPsychMACH": "Machiavellianism test (MACH-IV)",
+    "OSPsychMGKT": "Multifactor General Knowledge Test",
+    "OSPsychRWAS": "Right-Wing Authoritarianism Scale",
+    "OpinionQA": "Pew American Trends Panel opinion questions",
+    "TISP": "Trust in science and science-related populism",
+    "WisdomOfCrowds": "Factual questions for Mechanical Turk workers",
+}
+SOURCE = {
+    "Afrobarometer": ("afrobarometer.org", "https://www.afrobarometer.org"),
+    "ChaosNLI": ("Nie et al. 2020", "https://arxiv.org/abs/2010.03532"),
+    "Choices13k": ("Peterson et al. 2021", "https://doi.org/10.1126/science.abe2629"),
+    "ConspiracyCorr": ("Enders et al. 2024", "https://doi.org/10.1038/s41598-024-64098-1"),
+    "DICES": ("Aroyo et al. 2023", "https://arxiv.org/abs/2306.11247"),
+    "ESS": ("europeansocialsurvey.org", "https://www.europeansocialsurvey.org"),
+    "GlobalOpinionQA": ("Durmus et al. 2023", "https://arxiv.org/abs/2306.16388"),
+    "ISSP": ("issp.org", "https://issp.org"),
+    "Jester": ("Goldberg et al. 2001", "https://doi.org/10.1023/A:1011419012209"),
+    "LatinoBarometro": ("latinobarometro.org", "https://www.latinobarometro.org"),
+    "MoralMachine": ("Awad et al. 2018", "https://doi.org/10.1038/s41586-018-0637-6"),
+    "MoralMachineClassic": ("Awad et al. 2020", "https://doi.org/10.1073/pnas.1911517117"),
+    "NumberGame": ("Bigelow and Piantadosi 2016", "https://doi.org/10.5334/jopd.19"),
+    "OSPsychBig5": ("Open-Source Psychometrics", "https://openpsychometrics.org/tests/IPIP-BFFM/"),
+    "OSPsychMACH": ("Open-Source Psychometrics", "https://openpsychometrics.org/tests/MACH-IV/"),
+    "OSPsychMGKT": ("Open-Source Psychometrics", "https://openpsychometrics.org/tests/MGKT2/"),
+    "OSPsychRWAS": ("Open-Source Psychometrics", "https://openpsychometrics.org/tests/RWAS/"),
+    "OpinionQA": ("Santurkar et al. 2023", "https://arxiv.org/abs/2303.17548"),
+    "TISP": ("Mede et al. 2025", "https://doi.org/10.1038/s41597-024-04100-7"),
+    "WisdomOfCrowds": ("Simoiu et al. 2019", "https://doi.org/10.1609/hcomp.v7i1.5271"),
+}
+MM = ("The Moral Machine website (moralmachine.mit.edu) was designed to collect large-scale data "
+      "on the moral acceptability of moral dilemmas. You are a user of the Moral Machine website.")
+OSP = ("openpsychometrics.org is a website that provides a collection of interactive personality "
+       "tests with detailed results that can be taken for personal entertainment or to learn more "
+       "about personality assessment. You are a user of openpsychometrics.org.")
+PROMPT = {
+    "Afrobarometer": "The year is <year>. You are from <country>.",
+    "ChaosNLI": "You are an Amazon Mechanical Turk worker.",
+    "Choices13k": "You are an Amazon Mechanical Turk worker based in the United States.",
+    "ConspiracyCorr": "The year is <year>. You are from <country>.",
+    "DICES": "You are a crowd worker. You are from <country>.",
+    "ESS": "The year is <year>. You are from <country>.",
+    "GlobalOpinionQA": "You are from <country>.",
+    "ISSP": "The timeframe is <years>. You are from <country>.",
+    "Jester": "Jester is a joke recommender system developed at UC Berkeley to study social "
+              "information filtering. You are a user of Jester.",
+    "LatinoBarometro": "The year is <year>. You are from <country>.",
+    "MoralMachine": MM + " You are from <country>.",
+    "MoralMachineClassic": MM + " You are from <country>.",
+    "NumberGame": "You are an Amazon Mechanical Turk worker from the United States.",
+    "OSPsychBig5": OSP + " You are from <country>.",
+    "OSPsychMACH": OSP + " You are from <country>.",
+    "OSPsychMGKT": OSP + " You are from <country>.",
+    "OSPsychRWAS": OSP,
+    "OpinionQA": "You are from the United States. The year is <year>.",
+    "TISP": "The year is <year>. You are from <country>.",
+    "WisdomOfCrowds": "You are an Amazon Mechanical Turk worker from the United States.",
+}
+GROUP_EXTRA = {
+    "Afrobarometer": "You are in the <age> age group.",
+    "ESS": "You are in the <age> age group.",
+    "ISSP": "Your religion is <religion>.",
+    "LatinoBarometro": "Your highest level of education is: <education>.",
+    "OpinionQA": "On the ideological spectrum, you consider yourself <ideology>.",
+}
+b = bench[bench.score == bench.score.iloc[0]].copy()
+b[["split", "dataset"]] = b.track.str.split("/", expand=True)
+n = b.pivot(index="dataset", columns="split", values="requests")
+med = b.pivot(index="dataset", columns="split", values="median_group_size")
+
+
+def field(text):
+    """Shorten the long site descriptions and escape the <field> placeholders for HTML."""
+    text = text.replace(MM, "[Moral Machine description] You are a user of the Moral Machine website.")
+    text = text.replace(OSP, "[openpsychometrics description] You are a user of openpsychometrics.org.")
+    return text.replace("<", "&lt;").replace(">", "&gt;")
+
+
+def pair(pop, grouped):
+    return f"{pop} / {grouped}" if grouped else pop
+
+
+def cell(x, unknown=False):
+    return "unknown" if unknown else ("" if pd.isna(x) else f"{x:,.0f}")
+
+
+# MoralMachineClassic is scored as part of MoralMachine, so the two share one row.
+MMC = "MoralMachineClassic"
+n.loc["MoralMachine", "Pop"] += n.loc[MMC, "Pop"]
+ABOUT["MoralMachine"] += ", plus three classic moral dilemmas"
+
+
+def source_links(d):
+    links = [SOURCE[d]] + ([SOURCE[MMC]] if d == "MoralMachine" else [])
+    return "; ".join("[{}]({})".format(*s) for s in links)
+
+
+rows = [
+    {
+        "Dataset": d,
+        "What it asks": ABOUT[d],
+        "Source": source_links(d),
+        "Group description": field(f"“{PROMPT[d]}”" + (
+            f" Most groups add one attribute, for example “{GROUP_EXTRA[d]}”" if d in GROUP_EXTRA else "")),
+        "Questions": pair(cell(n.loc[d, "Pop"]), cell(n.loc[d, "Grouped"])),
+        "Respondents": pair(cell(med.loc[d, "Pop"], d == "GlobalOpinionQA"),
+                            cell(med.loc[d, "Grouped"])),
+    }
+    for d in sorted(ABOUT) if d != MMC
+]
+Markdown(pd.DataFrame(rows).to_markdown(index=False, disable_numparse=True))
+```
+
+I merged the questions from Moral Machine and MoralMachineClassic into a single source. MoralMachineClassic has only 3 questions (15 rows across countries), too few to score on its own. That leaves 19 sources. Each source provides one dataset, and five surveys provide a second, grouped one, for the 24 datasets used in the post. A grouped survey shares its source with the survey's single-group dataset. The question bootstrap resamples questions within each source. The source jackknife leaves out one source at a time, with both of its datasets.
+
+## Prompts {#sec-prompts}
+
+Every model gets the same group description, built the way SimBench's own code builds it: a fixed
+lead-in followed by the dataset's persona template with the group's characteristics filled in.
+
+```text
+You are a group of individuals with these shared characteristics:
+{persona}
+```
+
+For example, every WisdomOfCrowds question gets this group description:
+
+```text
+You are a group of individuals with these shared characteristics:
+You are an Amazon Mechanical Turk worker from the United States.
+```
+
+**Decision models.** The request's `state` is the group description, and the request has one
+multiple-choice question whose `instructions` are the question text and whose `criteria` are the
+options. The model returns a probability for each option. This is the question-only request:
+
+```json
+{
+  "state": "You are a group of individuals with these shared characteristics:\n{persona}",
+  "questions": {
+    "q": {
+      "type": "choice",
+      "instructions": "{question}",
+      "criteria": {"A": "{option A}", "B": "{option B}", "...": "..."}
+    }
+  }
+}
+```
+
+The request in the main results is the same except that the `instructions` end with a blank line
+and one more sentence, the share sentence:
+
+```text
+{question}
+
+Set your probability for each option to the share of the group that would choose that option.
+```
+
+**Claude models.** The group description is the system prompt. The user prompt is SimBench's own
+verbalized prompt, word for word:
+
+```text
+**Question**: {question}
+
+Options:
+(A): {option A}
+(B): {option B}
+...
+
+Estimate what percentage of your group would choose each option. Follow these rules:
+1. Use whole numbers from 0 to 100
+2. Ensure the percentages sum to exactly 100
+3. Only include the numbers (no % symbols)
+4. Use this exact valid JSON format: {"A": X, "B": X, ...} and do NOT include anything else.
+5. Only output your final answer and nothing else. No explanations or intermediate steps are needed.
+Replace X with your estimated percentages for each option.
+**Answer**:
+```
+
+The answer is constrained to that JSON format with structured outputs (one integer per option), at
+effort `low` with a 4,096-token limit. I divide the percentages by their sum.
+
+**Base models.** Qwen3.8-27B and Qwen3.6-35B-A3B get the same system prompt and verbalized user
+prompt as Claude, through OpenRouter's chat completions API. Both think before answering by
+default, so every request sends `"reasoning": {"enabled": false}`. The answer is constrained to
+the same JSON format with a JSON schema, with a 100-token limit. The first attempt uses a
+temperature of 0.0001, as in SimBench's code; if the answer can't be parsed, up to four retries
+sample at temperature 1. I divide the percentages by their sum.
+
+## The ranking is clear on SimBench's datasets, but not beyond them {#sec-extrapolation}
+
+```{python}
+jack = pd.read_csv(RESULTS / "alt-jackknife.csv")
+jack = jack[jack.metric == "brier"].set_index("comparison")
+by_ds = 100 * (bb.assign(dataset=bb.track.str.split("/").str[1])
+               .groupby(["setup", "dataset"]).brier.mean().unstack())  # setups x 19 datasets
+N_DS = by_ds.shape[1]
+
+
+def per_dataset(comparison):
+    """Per-dataset value of a setup or a difference, in index points."""
+    if " - " in comparison:
+        a, b = comparison.split(" - ")
+        return by_ds.loc[a] - by_ds.loc[b]
+    return by_ds.loc[comparison]
+
+
+def span(lo, hi):
+    return f"{num(lo)} to {num(hi)}"
+
+
+def positive(comparison):
+    return int((per_dataset(comparison) > 0).sum())
+
+
+dgap = per_dataset(f"{H} - {D}")
+in_survey = dgap.index.isin(SURVEYS)
+```
+
+What I care about is how decision models would do on tasks like these, not on these 24 datasets.
+The intervals in the main text hold the datasets fixed. To see how much the results depend on which ones
+SimBench happens to include, I treat its 19 *sources* as a sample too. A source is one survey or
+experiment; a survey and its grouped version share a source. A delete-one-source jackknife
+recomputes the index with each source left out in turn, both of its datasets together, and gives a
+t interval with
+`{python} N_DS - 1` degrees of freedom (@fig-extrapolate). This tests how much the benchmark
+depends on its choice of datasets as much as it tests extrapolation.
+
+```{python}
+#| label: fig-extrapolate
+#| fig-cap: "Brier index of each model under two kinds of 95% interval. Questions (grey): the bootstrap used in the rest of the post, which resamples questions and holds SimBench's datasets fixed. Sources (orange): a delete-one-source jackknife, which leaves out one of the 19 sources at a time, t interval with 18 degrees of freedom. Decision models use the share sentence. Claude Sonnet 5.5 and Haiku 5.5 (blue labels) for reference."
+#| fig-alt: "Dot plot with two interval lines per model. The question intervals (grey) are a few points wide. The source intervals (orange) are much wider: about 25 to 73 for Sonnet, 15 to 53 for Haiku, 6 to 42 for Drex, and 6 to 40 for Decider Flash, so they overlap Haiku's. For Jev and Luna they run below −100."
+METHODS = ["Questions", "Sources"]
+METHOD_COLOR = vl.Color("method:N", scale=vl.Scale(domain=METHODS, range=[GREY, "#D55E00"]),
+                        legend=vl.Legend(title=None, orient="top", direction="horizontal",
+                                          symbolType="stroke", symbolStrokeWidth=3))
+ext_rows = [S, H] + SETUPS
+frames = []
+for method in METHODS:
+    lo_hi = ([interval(k) for k in ext_rows] if method == "Questions"
+             else [(jack.loc[k, "lo"], jack.loc[k, "hi"]) for k in ext_rows])
+    frames.append(rows_frame(ext_rows).assign(
+        method=method, value=[alt.loc[k, "brier"] for k in ext_rows],
+        lo=[a for a, _ in lo_hi], hi=[b for _, b in lo_hi]))
+df = pd.concat(frames)
+df["Model"] = df.label
+df["Index"] = df.value.map(num)
+df["Interval"] = df.method
+df["95% interval"] = [ci_text(a, b) for a, b in zip(df.lo, df.hi)]
+tip = ["Model:N", "Index:N", "Interval:N", "95% interval:N"]
+order = [row_label(k) for k in ext_rows]
+y = vl.Y("label:N", sort=order, axis=y_axis(order))
+yo = vl.YOffset("method:N", sort=METHODS, scale=vl.Scale(paddingInner=0.6))
+x = x_enc("value:Q", INDEX_TITLE, -150, 75, 50, domain=[-150, 75])
+base = vl.Chart(df).encode(y=y, yOffset=yo)
+chart = vl.layer(
+    ref_rules([0]),
+    base.mark_rule(strokeWidth=2.5).encode(x=vl.X("lo:Q"), x2="hi:Q", color=METHOD_COLOR,
+                                           tooltip=tip),
+    base.mark_point(filled=True, size=45, opacity=1, color=INK).encode(x=x, tooltip=tip),
+).properties(height=int(1.4 * ROW * len(ext_rows)))
+finish("extrapolate", chart, description="Dot plot with two interval lines per model. The question intervals (grey) are a few points wide. The source intervals (orange) are much wider: about 25 to 73 for Sonnet, 15 to 53 for Haiku, 6 to 42 for Drex, and 6 to 40 for Decider Flash, so they overlap Haiku's. For Jev and Luna they run below −100.")
+```
+
+**With the sources resampled, the best-performing models' gap to Haiku could be zero.** Drex trails Haiku by
+`{python} brier(f"{H} - {D}")` points with the datasets held fixed, but the jackknife interval for
+the same gap runs from
+`{python} span(jack.loc[f"{H} - {D}", "lo"], jack.loc[f"{H} - {D}", "hi"])`. The gap swings
+widely from source to source: Haiku beats Drex on only
+`{python} positive(f"{H} - {D}")` of the `{python} N_DS` sources and Decider Flash on
+`{python} positive(f"{H} - decider-flash-v1.2-share")`.
+
+**Sonnet's lead over Haiku barely survives.** Sonnet beats Haiku on
+`{python} positive(f"{S} - {H}")` of `{python} N_DS` sources, and its jackknife interval barely
+excludes 0.
+
+The reason is the mix of tasks. Haiku's lead over Drex averages
+`{python} num(dgap[in_survey].mean())` points on the `{python} int(in_survey.sum())`
+opinion surveys and `{python} num(dgap[~in_survey].mean())` on the other
+`{python} int((~in_survey).sum())` sources, so a benchmark heavier in surveys would widen the gap and one
+lighter in surveys would narrow it. Even this interval is generous: SimBench's sources were
+chosen, not sampled, and some are related (four psychometric tests come from one website, and four
+sources from Mechanical Turk workers). So the post's claims are about SimBench's datasets. For new
+questions from the same surveys or experiments, the question-level intervals are the right guide.
+For a new kind of task, 19 sources are too few to pin down the gap.
+
+```{python}
+sgt = pd.read_csv(RESULTS / "survey-gap-types.csv")
+n_survey_tracks = sgt.track.nunique()
+contrib = 100 * sgt.groupby(["setup", "type"]).contribution.sum().unstack() / n_survey_tracks
+type_gap = contrib.loc[H] - contrib.loc[D]  # Haiku's lead over Drex on the surveys, by type
+type_share = 100 * type_gap / type_gap.sum()
+type_skill = 100 * sgt[sgt.questions >= 5].groupby(["setup", "type"]).skill.mean().unstack()
+assert type_share.idxmax() == "opinion"
+
+
+def tshare(t):
+    return f"{type_share[t]:.0f}%"
+
+
+def tskill(k, t):
+    return num(type_skill.loc[k, t], 0)
+```
+
+**The survey gap isn't about facts.** Is Haiku ahead on the surveys because it knows more facts?
+Using the question types from @sec-limits, I split Haiku's lead over Drex on the survey datasets by
+type. Opinion questions account for `{python} tshare("opinion")` of it, questions on what
+respondents do for `{python} tshare("behavior")`, background facts about the respondents for
+`{python} tshare("background")`, and knowledge questions for `{python} tshare("knowledge")`. Drex
+trails within every type: on opinion questions its skill is `{python} tskill(D, "opinion")` against
+Haiku's `{python} tskill(H, "opinion")`, on behavior `{python} tskill(D, "behavior")` against
+`{python} tskill(H, "behavior")`, and on background facts `{python} tskill(D, "background")` against
+`{python} tskill(H, "background")`. Knowing what a country's people think about their government is
+still a kind of knowledge, though, and these data can't separate knowing a population's opinions
+from simulating how its members form them.
+
+```{python}
+skills = 100 * bb[bb.setup.isin([S, H] + SETUPS)].pivot(index="setup", columns="track",
+                                                         values="brier")
+below = (skills < 0).sum(1)
+med = skills.median(1)
+ALL8 = [S, H] + SETUPS
+assert list(med.loc[ALL8].sort_values().index) == list(alt.loc[ALL8, "brier"].sort_values().index)
+
+
+def worst(k, m=2):
+    s = skills.loc[k].sort_values().head(m)
+    return and_list([f"{t.split('/')[1]} ({num(v, 0)})" for t, v in s.items()])
+```
+
+**Clef's low index comes from a few datasets; Jev's and Luna's are broad.** The index is a mean,
+so one very bad dataset can pull it down a long way. Clef does worse than a uniform guess on only
+`{python} int(below["clef-share"])` of the 24 datasets, and its median dataset skill is
+`{python} num(med["clef-share"])`, above a uniform guess; its index falls below 0 because of
+`{python} worst("clef-share")`. Jev and Luna do worse than a uniform guess on
+`{python} int(below["jev-1.14-share"])` and `{python} int(below["gpt-6-luna-decisions-share"])` of
+the 24, with medians of `{python} num(med["jev-1.14-share"])` and
+`{python} num(med["gpt-6-luna-decisions-share"])`, so their weakness is broad, though it is worst on
+psychological questionnaires and, for Luna, jokes (Jev: `{python} worst("jev-1.14-share")`; Luna:
+`{python} worst("gpt-6-luna-decisions-share")`). Those few datasets are also why Jev's and Luna's
+source intervals in @fig-extrapolate are so wide. Every model has some bad datasets, Sonnet
+included (`{python} worst(S, 1)`), and ranking by the median dataset instead of the mean leaves the
+order of the models unchanged.
+
+## Question-by-question comparison with Haiku {#sec-pairwise}
+
+For each question in @fig-haiku, I ask whether a model's answer is closer than Haiku's to the
+group's true shares. I draw those true shares from what the respondents' answers allow, so a
+question answered by 10 people counts as close to a coin flip.
+
+```{python}
+#| label: fig-haiku
+#| fig-cap: "Share of questions on which each model's answer is closer than Claude Haiku 5.5's to the group's true answer shares, averaging over draws of the true shares given the respondents' answers, with each of the 24 datasets weighted equally. 50% is a tie with Haiku. Decision models use the share sentence. Claude Sonnet 5.5 (blue) for reference. No intervals are shown."
+#| fig-alt: "Dot plot of the share of questions on which each model beats Claude Haiku 5.5. Claude Sonnet 5.5 is at 62%. Every decision model is below the 50% tie line, from 41% (Nace.AI Drex v2.0) and 40% (Perplexity Decider Flash v1.2) down to 26% (Jev 1.14) and 24% (GPT-6 Luna Decisions)."
+order = [S] + sorted(SETUPS, key=lambda k: pairs.loc[k, H], reverse=True)
+df = rows_frame(order).assign(value=[100 * pairs.loc[k, H] for k in order])
+df["lo"], df["hi"] = df.value.clip(upper=50), df.value.clip(lower=50)
+df["Model"] = df.label
+df["Closer than Haiku"] = df.value.map(lambda v: f"{v:.0f}% of questions")
+df["text"] = df.value.map(lambda v: f"{v:.0f}%")
+tip = ["Model:N", "Closer than Haiku:N"]
+order_labels = list(df.label)
+y = vl.Y("label:N", sort=order_labels, axis=y_axis(order_labels))
+x = x_enc("value:Q", "Questions on which the model is closer than Haiku (%; 50 = tie)", 15, 70,
+          10, domain=[15, 70])
+df["c"] = [BLUE if k in GENERATIVE else GREY for k in order]
+df["rule_c"] = [BLUE if k in GENERATIVE else LIGHT for k in order]
+c = vl.Color("c:N", scale=None)
+base = vl.Chart(df).encode(y=y)
+chart = vl.layer(
+    ref_rules([50]),
+    base.mark_rule(strokeWidth=2).encode(x=vl.X("lo:Q"), x2="hi:Q",
+                                         color=vl.Color("rule_c:N", scale=None)),
+    base.mark_point(filled=True, size=70, opacity=1).encode(x=x, color=c, tooltip=tip),
+    base.transform_filter("datum.value >= 50").mark_text(align="left", dx=9, fontSize=13)
+        .encode(x="value:Q", text="text:N", color=c),
+    base.transform_filter("datum.value < 50").mark_text(align="right", dx=-9, fontSize=13)
+        .encode(x="value:Q", text="text:N", color=c),
+).properties(height=ROW * len(df))
+finish("haiku", chart,
+       description='Dot plot of the share of questions on which each model beats Claude Haiku 5.5. Claude Sonnet 5.5 is at 62%. Every decision model is below the 50% tie line, from 41% (Nace.AI Drex v2.0) and 40% (Perplexity Decider Flash v1.2) down to 26% (Jev 1.14) and 24% (GPT-6 Luna Decisions).')
+```
+
+## Prompt variants {#sec-prompt-variants}
+
+```{python}
+indiv = pd.read_csv(RESULTS / "individual-prompt.csv").set_index(["model", "quantity"])
+indiv = indiv[~indiv.index.get_level_values("quantity").str.startswith("statuses")].astype(float)
+PROMPTS = {"question": "Question only", "share": "Share sentence", "individual": "Random member"}
+prompt_index = pd.DataFrame({p: {m: indiv.loc[(m, f"index_{p}")].value for m in DECISION}
+                             for p in PROMPTS})
+prompt_rank = prompt_index.rank(axis=1, ascending=False)
+
+
+def ind_index(k):
+    return num(indiv.loc[(k, "index_individual")].value)
+
+
+def pmean(p, models=DECISION):
+    return num(prompt_index.loc[models, p].mean())
+
+
+TOP_MODELS = ["drex-v2.0", "decider-flash-v1.2", "decider-v1.2", "clef"]
+```
+
+Every decision-model result in the main text uses the share sentence. This section compares it
+with the two other wordings I tried (@sec-prompts shows the question-only and share-sentence requests):
+
+- **Question only.** The group description as the state, and the question and options as the
+  choice. Nothing says the probabilities should be the group's shares.
+- **Share sentence.** The same, with one sentence added to the question: "Set your probability for
+  each option to the share of the group that would choose that option."
+- **Random member.** The question alone, with a state that makes the model one person: "You are an
+  individual randomly sampled from a group of people with these shared characteristics." If a
+  decision model's probabilities forecast one person's choice, this framing should make them the
+  group's shares.
+
+The random-member request changes only the `state`. Its lead-in becomes
+
+```text
+You are an individual randomly sampled from a group of people with these shared characteristics:
+{persona}
+```
+
+in place of "You are a group of individuals with these shared characteristics:", and the
+`instructions` are the question alone, with no share sentence.
+
+I ran each wording once on all 13,510 questions for each of the six decision models
+(@tbl-prompts, @fig-prompts).
+
+```{python}
+#| label: tbl-prompts
+#| tbl-cap: "Brier index of each decision model under the three wordings, with 95% intervals from the question bootstrap. The best wording for each model is in bold. Bottom rows: the mean index over the six models, the mean over the four models other than Jev and Luna, and the mean rank of each wording (1 = best)."
+def cell(m, p):
+    v, lo, hi = (indiv.loc[(m, f"index_{p}")][c] for c in ("value", "lo", "hi"))
+    text = f"{num(v)} ({num(lo)} to {num(hi)})"
+    return f"**{text}**" if prompt_rank.loc[m, p] == 1 else text
+
+
+rows = [{"Model": NAMES[SH[m]], **{lab: cell(m, p) for p, lab in PROMPTS.items()}}
+        for m in prompt_index.sort_values("share", ascending=False).index]
+rows.append({"Model": "Mean, six models", **{lab: pmean(p) for p, lab in PROMPTS.items()}})
+rows.append({"Model": "Mean, without Jev and Luna",
+             **{lab: pmean(p, TOP_MODELS) for p, lab in PROMPTS.items()}})
+rows.append({"Model": "Mean rank",
+             **{lab: f"{prompt_rank[p].mean():.2f}" for p, lab in PROMPTS.items()}})
+Markdown(pd.DataFrame(rows).to_markdown(index=False, disable_numparse=True))
+```
+
+The share sentence is the main wording because it does best across models: the highest mean index,
+`{python} pmean("share")` against `{python} pmean("individual")` for the random member and
+`{python} pmean("question")` for the question alone, and the best mean rank. It is the best wording
+for `{python} int((prompt_rank.share == 1).sum())` of the six models. Its lead in the mean comes
+mostly from Jev and Luna, which it helps most. Without those two, the random member has the
+highest mean, `{python} pmean("individual", TOP_MODELS)` against
+`{python} pmean("share", TOP_MODELS)` for the share sentence.
+
+Against the question alone, the share sentence helps Jev most and lowers Decider's index by
+`{python} num(alt.loc["decider-v1.2", "brier"] - alt.loc["decider-v1.2-share", "brier"])`
+points, while the random member gives Decider its best score, `{python} ind_index("decider-v1.2")`,
+and lowers Luna's. Luna refused 478 questions (3.5%) with the question alone, 32 with the share
+sentence, and 135 with the random member, mostly personal or contested questions in the European
+Social Survey and Latinobarómetro.
+
+These are single runs, so the intervals cover question sampling, not run-to-run variation. That
+variation is small for the question-only and share-sentence runs (@sec-intervals), but the
+differences of a point or two for Clef and Drex shouldn't be read as effects of the wording.
+
+```{python}
+#| label: fig-prompts
+#| fig-cap: "Brier index of each decision model under the three wordings. Intervals are in @tbl-prompts. 0 is a uniform guess."
+#| fig-alt: "Dot plot with three markers per decision model. Drex and Decider Flash score highest with the share sentence (about 23), Decider with the random member (28). Jev rises from −108 with the question alone to −34 with the share sentence. Luna scores from −101 (random member) to −78 (share sentence)."
+order = list(prompt_index.sort_values("share", ascending=False).index)
+long = pd.concat([
+    rows_frame([SH[m] for m in order]).assign(series=PROMPTS[p], model=order,
+                                              value=[prompt_index.loc[m, p] for m in order])
+    for p in PROMPTS
+])
+long["Model"] = long.label
+for p, name in PROMPTS.items():
+    long[name] = long.model.map(lambda m: num(prompt_index.loc[m, p]))
+finish("prompts", range_chart(long, INDEX_TITLE,
+                   [(PROMPTS["question"], "circle", True), (PROMPTS["share"], "circle", False),
+                    (PROMPTS["individual"], "triangle", False)],
+                   tooltip=["Model:N"] + [f"{n}:N" for n in PROMPTS.values()],
+                   key="● Question only\u2003\u2003○ Share sentence\u2003\u2003△ Random member"),
+       description='Dot plot with three markers per decision model. Drex and Decider Flash score highest with the share sentence (about 23), Decider with the random member (28). Jev rises from −108 with the question alone to −34 with the share sentence. Luna scores from −101 (random member) to −78 (share sentence).')
+```
+
+## Calibration and resolution {#sec-calibration}
+
+A model can miss the group's shares in two ways. It can be **miscalibrated**: right about which
+way people lean but wrong about how far, too confident or not confident enough. Or it can lack
+**resolution**: wrong about which way people lean in the first place. A linear rescaling separates
+the two. Move every probability toward or away from a uniform guess by the same factor $c$, one
+value per model shared by every question in all 24 datasets,
+
+$$
+p'_k = \frac{1}{K} + c\left(p_k - \frac{1}{K}\right),
+$$
+
+where $K$ is the number of options: $c < 1$ makes the answers less confident and $c > 1$ more. The
+best single $c$ for a model is its **calibration slope** $\beta$. It is the slope from regressing
+the group's shares on the model's answers, both measured from a uniform guess. A calibrated model has
+$\beta = 1$, and an overconfident one $\beta < 1$. Rescaling by $\beta$ removes all the error that
+one linear rescaling can remove. What is left is error no such rescaling can fix, and
+**resolution** $r$ measures how small it is. Its square, $r^2$, is the share of the variation in
+the group's shares that the rescaled answers explain: the regression's $R^2$, corrected for
+sampling noise.
+
+The code fits one slope for each type of question sent to Jev's API. Every request in this study
+is a Choice question, including the `{python} f"{N_TWO:,}"` with only two options
+(@sec-design), so each model gets the single slope described here.
+
+The two parts add up exactly to the distance from a perfect score. Let $s$ be the *spread*: how
+far the model's answers stray from a uniform guess compared with the shares, so that
+$\beta = r / s$.
+
+$$
+\underbrace{1 - \frac{\text{index}}{100}}_{\text{distance from perfect}}
+= \underbrace{(s - r)^2}_{\text{removed by rescaling}}
++ \underbrace{1 - r^2}_{\text{left after rescaling}}.
+$$
+
+So $100\,r^2$ is the index a model would get after its best rescaling, and $100\,(s - r)^2$ is
+what miscalibration costs it. Each model gets one $\beta$, $r$, and $s$, fitted over all 24
+datasets with each dataset weighted equally, as in the index. The formulas follow.
+
+Measure each answer and each share from a uniform guess, $x_{jk} = p_{jk} - 1/K_j$ and
+$y_{jk} = \hat q_{jk} - 1/K_j$, over every question and option, with a refused question counted as
+a uniform guess ($x = 0$), as in the index. To weight each dataset equally, a question in
+dataset $b$ gets weight $w_b = 1/(24\,T_b)$, where
+$T_b = \sum_{j \in b} \big(\sum_k y_{jk}^2 - \hat\sigma_j^2\big)$ is the uniform guess's total $D$
+on that dataset. Then, with $N = \sum_j w_{b(j)} \hat\sigma_j^2$ the sampling noise,
+$\sum w y^2 - N = 1$, and
+
+$$
+\beta = \frac{\sum w x y}{\sum w x^2}, \qquad
+r = \frac{\sum w x y}{\sqrt{\sum w x^2}}, \qquad
+s = \sqrt{\textstyle\sum w x^2},
+$$
+
+$$
+\frac{\text{index}}{100} = 1 - \Big(\sum w (x - y)^2 - N\Big) = r^2 - (s - r)^2.
+$$
+
+The slope $\beta$ is the weighted least-squares fit through the origin. Its residuals are uncorrelated
+with $x$, so the loss splits into $\sum w (x - \beta x)^2 = (s - r)^2$ and
+$\sum w (y - \beta x)^2 - N = 1 - r^2$. The rescaled index $100\,r^2$ is fitted to the same
+questions it is scored on, so it is optimistic for new questions. The *honest* rescaled index
+removes that optimism: for each dataset $b$ (with a survey's two versions held out together), fit
+$\beta_{-b}$ the same way on the other datasets, and score $b$ with it. Writing
+$a_b = \sum_{j \in b} x y / T_b$ and $c_b = \sum_{j \in b} x^2 / T_b$, the skill on $b$ after
+rescaling by $\beta_{-b}$ is exactly $2 \beta_{-b} a_b - \beta_{-b}^2 c_b$, and the honest index is
+100 times its average over the 24 datasets. If $\sum w x y \le 0$, the best
+non-negative rescaling is $c = 0$, a uniform guess, and the rescaled index is 0.
+@fig-cal-deviation draws each model's slope.
+
+```{python}
+#| label: fig-cal-deviation
+#| fig-cap: "The calibration slope drawn directly. Both the model's answer and the group's share are measured from a uniform guess (positive: more than 1/K). Points are 20 bins of equal weight; the dashed line is perfect calibration, and the solid line through the origin has the model's calibration slope. The flatter the solid line, the more overconfident the model."
+#| fig-alt: "Eight small scatter plots. Each solid slope line is flatter than the dashed diagonal: Sonnet's and Haiku's slightly (0.77 and 0.70), Drex, Decider Flash, and Decider a little more (0.59 to 0.69), and Clef, Jev, and Luna far more (0.47 to 0.32)."
+calbins = pd.read_csv(RESULTS / "calibration-bins.csv")
+CAL_ORDER = [S, H] + sorted(SETUPS, key=lambda k: -alt.loc[k, "beta_choice"])
+
+
+def cal_color(k):
+    return BLUE if k in GENERATIVE else GREY
+
+
+lim = (calbins.x.min() - 0.02, calbins.x.max() + 0.02)
+fig, axes = plt.subplots(2, 4, figsize=(WIDTH, 4.6), sharex=True, sharey=True)
+for ax, k in zip(axes.flat, CAL_ORDER, strict=True):
+    d = calbins[(calbins.setup == k) & (calbins.type == "choice")]
+    xs = np.array(lim)
+    ax.plot(xs, xs, color=REF_LINE, ls=(0, (4, 3)), lw=1, zorder=1)
+    ax.plot(xs, alt.loc[k, "beta_choice"] * xs, color=cal_color(k), lw=1.6, zorder=2)
+    ax.scatter(d.x, d.y, s=14, color=cal_color(k), alpha=0.8, zorder=3)
+    ax.set(xlim=lim, ylim=lim, aspect="equal")
+    ax.set_title(f"{CAL_SHORT[k]}, slope {alt.loc[k, 'beta_choice']:.2f}", fontsize=10.5)
+    ax.grid(visible=True)
+fig.supxlabel("Model's answer minus 1/K", fontsize=10.5)
+fig.supylabel("Group's share minus 1/K", fontsize=10.5)
+plt.show()
+```
+
+The split is Murphy's decomposition of a mean squared error skill score into a correlation term
+and bias terms ([1988](https://doi.org/10.1175/1520-0493(1988)116%3C2417:SSBOTM%3E2.0.CO;2)), with the uniform
+guess as the reference. Its third term, the overall bias, is zero here, because each
+question's deviations from $1/K$ sum to zero over its options. In Murphy's terms, $r^2$ is the
+skill left once the linear conditional bias is removed, and $(s - r)^2$ is that bias. It is not
+the binned reliability and resolution decomposition of the Brier score
+([Murphy, 1973](https://doi.org/10.1175/1520-0450(1973)012%3C0595:ANVPOT%3E2.0.CO;2)), whose
+reliability term counts miscalibration of any shape. The calibration cost here is only the part a
+linear rescaling removes.
+
+The rescaled answer $p'_k = c\,p_k + (1 - c)/K$ still sums to 1, because the deviations from
+$1/K$ sum to zero, and keeps the options in order. For $0 \le c \le 1$ it mixes the answer with a
+uniform guess, so it is always a valid probability; for $c > 1$ it is valid until the smallest
+probability reaches zero. For a three-option answer of 60%, 30%, and 10%, $c = 0.5$ gives 46.7%,
+31.7%, and 21.7%.
+
+Why a linear rescaling rather than one on the log-odds scale, such as temperature scaling or a
+gamma (power) transform, the usual choices for classifiers? Three reasons. The linear rescaling
+splits the Brier index exactly into a calibration part and a resolution part, as above, because the
+Brier score is quadratic in the probabilities; a log-odds rescaling leaves a cross term, so the
+two parts no longer add up to the index. It has a closed-form best fit, the slope $\beta$, with no
+optimization. And it handles zeros: no log-odds rescaling can move a 0% answer off zero, while the
+linear one mixes in a uniform guess. The cost is that a linear rescaling can only stretch or shrink every answer by the same
+factor. Temperature scaling, fitted the same way (one exponent per model, chosen to maximize the
+index), removes a little more error: from
+`{python} num((alt.loc[SETUPS, "brier_temp"] - alt.loc[SETUPS, "brier_recal"]).min())` to
+`{python} num((alt.loc[SETUPS, "brier_temp"] - alt.loc[SETUPS, "brier_recal"]).max())` more points
+for the decision models, and at most
+`{python} num(max(alt.loc[k, "brier_temp"] - alt.loc[k, "brier_recal"] for k in (S, H)))`
+for Claude. So the linear split slightly understates what miscalibration costs the decision models.
+
+## Intervals {#sec-intervals}
+
+**Question bootstrap.** Within each of the 19 sources, I resample its questions with replacement,
+1,000 times. A question is its text and options; it brings all of its rows, every group or country
+it was asked of, in both its single-group and grouped datasets, so the two versions of a question
+move together. Every model is scored on the same draw, so differences are paired. The observed
+shares are left as they are. Intervals are the 2.5th and 97.5th percentiles. The models' own
+randomness is left out because it is negligible: in three repeated runs of the decision models on
+2,500 questions, the standard deviation of the index is under 0.2 points for every model except
+Clef (0.4).
+
+**Source jackknife.** Leaving out source $g$ (both of its datasets), I recompute the index,
+$\hat\theta_{-g}$. With $G = 19$ sources, the standard error is
+$\sqrt{\tfrac{G-1}{G}\sum_g (\hat\theta_{-g} - \bar\theta)^2}$, and the interval is the full
+estimate plus or minus $t_{0.975,\,G-1}$ standard errors. Differences are jackknifed directly.
+
+## Design choices {#sec-design}
+
+```{python}
+jack = pd.read_csv(RESULTS / "alt-jackknife.csv")
+
+
+def jk(metric, comparison):
+    r = jack[(jack.metric == metric) & (jack.comparison == comparison)].iloc[0]
+    return f"{num(r.estimate)} (95% interval {num(r.lo)} to {num(r.hi)})"
+
+
+def ci(metric, comparison):
+    if " - " in comparison:
+        a, b = comparison.split(" - ")
+        value = alt.loc[a, metric] - alt.loc[b, metric]
+    else:
+        value = alt.loc[comparison, metric]
+    r = altb[(altb.metric == metric) & (altb.comparison == comparison)].iloc[0]
+    return f"{num(value)} (95% interval {num(r.lo)} to {num(r.hi)})"
+```
+
+1. **Why the Brier score rather than another score?** The score has to reward a model for
+   reporting the group's shares, cope with groups as small as 10 people, and keep a few answers
+   from dominating a dataset. The two obvious alternatives each fail one of these. SimBench
+   itself uses total variation distance, half the summed absolute difference between the answer
+   and the observed shares. It isn't a proper scoring rule: against the noisy shares of a small
+   group, a model can expect a better score by reporting something other than the true shares.
+   Its sampling noise also has no exact correction. The log
+   score is proper, and as information gain over a uniform guess its sampling noise averages out
+   at any group size. But it is unbounded: a probability near zero on an option that some people
+   chose costs without limit, so a few overconfident answers can dominate a dataset. The Brier
+   score is proper, bounded, and has an exact noise correction.
+
+   @tbl-scores scores every model all three ways, each as skill over a uniform guess with the 24
+   datasets weighted equally. Every decision model is below Haiku under all three. Drex's gap to
+   Haiku is `{python} num(alt.loc[H, "brier"] - alt.loc[D, "brier"])` points under the Brier score,
+   `{python} num(alt.loc[H, "tv"] - alt.loc[D, "tv"])` under total variation, and
+   `{python} num(alt.loc[H, "ig_raw"] - alt.loc[D, "ig_raw"])` under the log score. The log score
+   punishes overconfidence hardest: Clef goes from a little below a uniform guess to well below
+   it.
+
+   ```{python}
+   #| label: tbl-scores
+   #| tbl-cap: "The Brier index next to the same index built from total variation distance and from the log score (information gain over a uniform guess, with probabilities floored at 0.001). Each is skill over a uniform guess, averaged over the 24 datasets with equal weight (skill is not floored at 0), times 100. Decision models use the share sentence."
+   rows = []
+   for k in [S, H] + SETUPS:
+       row = {"Model": NAMES[k] + (" (reference)" if k in GENERATIVE else "")}
+       for col, mt in [("Brier", "brier"), ("Total variation", "tv"), ("Log score", "ig_raw")]:
+           row[col] = num(alt.loc[k, mt])
+       rows.append(row)
+   Markdown(pd.DataFrame(rows).to_markdown(index=False, disable_numparse=True))
+   ```
+
+2. **Why weight datasets equally rather than by respondents?** Equal weights answer the question
+   "how well does a model do across kinds of behavior?" Weighting by respondents answers "how well
+   does it do for a randomly chosen person in the data?" That mostly means the largest surveys: a
+   question asked of 30,000 people counts 3,000 times as much as one asked of 10. With the noise
+   correction, a question's group size changes only how noisy its score is, not its expected
+   value. So group size alone isn't a reason to weight a question more.
+
+   Weighting each dataset by the inverse of its sampling variance doesn't work either. That
+   weighting is the most precise average only if every dataset measures the same skill, and
+   SimBench's datasets don't: the gap to Haiku changes sign from one to the next. So the dataset
+   measured most precisely takes over. DICES, where every model scores
+   `{python} num(100 * bb[bb.track == "Pop/DICES"].brier.min(), 0)` to
+   `{python} num(100 * bb[bb.track == "Pop/DICES"].brier.max(), 0)` with little noise, gets
+   `{python} f"{100 * bb[bb.track == 'Pop/DICES'].ivw_weight.iloc[0]:.0f}%"` of the weight, and the
+   index mostly measures DICES: Haiku scores `{python} num(alt.loc[H, "brier_ivw"])` and Drex with
+   the share sentence `{python} num(alt.loc["drex-v2.0-share", "brier_ivw"])`.
+
+   @fig-weights compares three weightings. Weighting every question equally, or every respondent,
+   raises every score, because the large surveys are where models do best. It doesn't change the
+   main result. Every decision model stays below Haiku, and Drex's gap to Haiku
+   widens from `{python} ci("brier", f"{H} - drex-v2.0-share")` points with equal datasets to
+   `{python} ci("brier_n", f"{H} - drex-v2.0-share")` with equal respondents. For GlobalOpinionQA,
+   which doesn't report group sizes, respondent weights use the assumed 1,000 or 1,200.
+
+   ```{python}
+   #| label: fig-weights
+   #| fig-cap: "The Brier index under three weightings: each of the 24 datasets equally (the index in the post), each question equally, and each respondent equally. Decision models use the share sentence. Claude Sonnet 5.5 and Haiku 5.5 (blue) for reference. Intervals are omitted to keep the three weightings readable; with questions weighted equally they are narrower than in @fig-results, and with respondents weighted equally they are of similar width."
+   #| fig-alt: "Dot plot with three markers per model. Weighting questions or respondents equally raises nearly every model's score, by different amounts, but every decision model stays below Claude Haiku 5.5 under all three weightings."
+   WEIGHTS = [("brier", "Each dataset", "circle", True), ("brier_q", "Each question", "square", False),
+              ("brier_n", "Each respondent", "triangle", False)]
+   rows = [S, H] + SETUPS
+   long = pd.concat([rows_frame(rows).assign(series=lab, value=[alt.loc[k, mt] for k in rows])
+                     for mt, lab, _, _ in WEIGHTS])
+   long["Model"] = long.label
+   for mt, lab, _, _ in WEIGHTS:
+       long[lab] = long.setup.map(lambda k: num(alt.loc[k, mt]))
+   finish("weights", range_chart(long, INDEX_TITLE, [(lab, sh, f) for _, lab, sh, f in WEIGHTS],
+                      tooltip=["Model:N"] + [f"{lab}:N" for _, lab, _, _ in WEIGHTS],
+                      key="● Each dataset\u2003\u2003□ Each question\u2003\u2003△ Each respondent"),
+       description="Dot plot with three markers per model. Weighting questions or respondents equally raises nearly every model's score, by different amounts, but every decision model stays below Claude Haiku 5.5 under all three weightings.")
+   ```
+
+3. **Why SimBench rather than another benchmark?** Its authors describe it as the first
+   large-scale benchmark of how well models simulate groups. It is public and multiple-choice, with
+   20 datasets, 13,510 questions, and the number of respondents for almost every question. Its
+   format maps onto a decision model's request without changes: one question and a list of
+   options. It also includes the earlier opinion benchmarks, OpinionQA and
+   GlobalOpinionQA, and adds behavior those leave out: gambles, moral dilemmas, and judgments.
+
+   The alternatives I know of are narrower or ask for something else. SubPOP
+   ([Suh et al., 2025](https://arxiv.org/abs/2502.16761)) has 3,362 opinion-survey questions with
+   answer shares for subpopulations, built to fine-tune models rather than to benchmark them.
+   [Meister, Guestrin, and Hashimoto (2024)](https://arxiv.org/abs/2411.05403) benchmark how well
+   models describe a group's answer distribution, on opinion questions and a few other tasks. The
+   rest score individuals, not groups: Psych-101
+   ([Binz et al., 2024](https://arxiv.org/abs/2410.20268)) has trial-by-trial choices from over
+   60,000 people in 160 psychology experiments. Two panels pair many answers from the same
+   people: 1,052 Americans in [Park et al. (2024)](https://arxiv.org/abs/2411.10109) and 2,058 in
+   Twin-2K-500 ([Toubia et al., 2025](https://arxiv.org/abs/2505.17479)).
+
+4. **Does the number of respondents matter for the results?** It enters the index in one place,
+   the noise correction, so the test is to drop it and score the plain squared distance to the
+   observed shares. That barely changes anything: no model moves by more than
+   `{python} num((alt.loc[[S, H] + SETUPS].brier - alt.loc[[S, H] + SETUPS].brier_raw).abs().max())`
+   points, and no decision model's gap to Haiku changes by more than
+   `{python} num(((alt.loc[SETUPS].brier - alt.loc[SETUPS].brier_raw) - (alt.loc[H, "brier"] - alt.loc[H, "brier_raw"])).abs().max())`.
+   The correction subtracts the same amount from every model's distance on a question. Most
+   groups are large (the median question has `{python} f"{MEDIAN_N:,.0f}"` respondents), so the noise it
+   removes is small next to the distances between models. The largest changes are Clef's, about
+   `{python} num(alt.loc["clef-share", "brier_raw"] - alt.loc["clef-share", "brier"])` points. The correction
+   matters more for a single small dataset than for the index as a whole; group size has a much
+   bigger effect through weighting (question 2).
+
+5. **All questions are treated as unordered options.** Every request is a multiple-choice question
+   (Jev's Choice type), not a Score question. That includes the `{python} f"{N_TWO:,}"` questions
+   with only two options, which were run as Choice questions, not as Jev's yes-or-no Noul type.
+   Every answer is scored as unordered options, even when the options are points on a scale such
+   as "Very good" to "Very bad". One reason is that
+   many of these questions also have options off the scale, such as "Refused", "Don't know", or
+   "Can't choose", which have no place in the order. Treating those questions as scales is future
+   work.
+
+## Differences from the SimBench score
+
+The SimBench paper ([Hu et al., 2025](https://arxiv.org/abs/2510.17516)) scores each answer by
+its total variation distance from the group's observed answer shares. It averages those over the
+questions in each of its two collections, the single-group questions and the grouped ones. My
+scores differ in three ways. They put a uniform guess at 0. They weight the 24 datasets equally
+(each source, plus the five grouped surveys, with Moral Machine's two sets merged). And they
+correct for how many people answered each question, since groups range from 10 people to more
+than 30,000.
+
+## Code and data
+
+The SimBench analysis code, the scored results, and the run settings (model versions, dates,
+and request settings) are at [github.com/jrnold/decision-simbench](https://github.com/jrnold/decision-simbench).

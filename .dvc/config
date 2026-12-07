@@ -1,0 +1,6 @@
+# No remote is set here. To store the pipeline's data, add your own in .dvc/config.local
+# (git-ignored), for example:
+#   uv run dvc remote add --local -d storage s3://my-bucket/decision-simbench
+[core]
+    autostage = true
+    analytics = false

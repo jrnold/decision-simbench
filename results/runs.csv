@@ -1,0 +1,68 @@
+run,engine,model,task,effort,max_tokens,api,sdk,records,first_utc,last_utc
+decision/clef,simbench_di.router:OpenRouterSystemOne,cloudflare/clef,,,,openrouter-systemone,,13510,2026-11-14,2026-11-14
+decision/decider-flash-v1.2,simbench_di.router:OpenRouterSystemOne,perplexity/pplx-decider-flash-v1.2,,,,openrouter-systemone,,13510,2026-11-14,2026-11-14
+decision/decider-v1.2,simbench_di.router:OpenRouterSystemOne,perplexity/pplx-decider-v1.2,,,,openrouter-systemone,,13510,2026-11-14,2026-11-14
+decision/drex-v2.0,simbench_di.router:OpenRouterSystemOne,nace-ai/drex-v2.0,,,,openrouter-systemone,,13510,2026-11-14,2026-11-14
+decision/gpt-6-luna-decisions,simbench_di.router:OpenRouterSystemOne,openai/gpt-6-luna-decisions,,,,openrouter-systemone,,13993,2026-11-14,2026-11-14
+decision/jev-1.14,simbench_di.router:OpenRouterSystemOne,typesafe/jev-1.14,,,,openrouter-systemone,,13510,2026-11-14,2026-11-14
+decision-share/clef,simbench_di.router:OpenRouterSystemOne,cloudflare/clef,share,,,openrouter-systemone,,13510,2026-11-14,2026-11-14
+decision-share/decider-flash-v1.2,simbench_di.router:OpenRouterSystemOne,perplexity/pplx-decider-flash-v1.2,share,,,openrouter-systemone,,13510,2026-11-15,2026-11-15
+decision-share/decider-v1.2,simbench_di.router:OpenRouterSystemOne,perplexity/pplx-decider-v1.2,share,,,openrouter-systemone,,13510,2026-11-15,2026-11-15
+decision-share/drex-v2.0,simbench_di.router:OpenRouterSystemOne,nace-ai/drex-v2.0,share,,,openrouter-systemone,,13510,2026-11-15,2026-11-15
+decision-share/gpt-6-luna-decisions,simbench_di.router:OpenRouterSystemOne,openai/gpt-6-luna-decisions,share,,,openrouter-systemone,,13510,2026-11-15,2026-11-15
+decision-share/jev-1.14,simbench_di.router:OpenRouterSystemOne,typesafe/jev-1.14,share,,,openrouter-systemone,,13510,2026-11-14,2026-11-14
+decision-individual/clef,simbench_di.router:OpenRouterSystemOne,cloudflare/clef,individual,,,openrouter-systemone,,13510,2026-11-18,2026-11-18
+decision-individual/decider-flash-v1.2,simbench_di.router:OpenRouterSystemOne,perplexity/pplx-decider-flash-v1.2,individual,,,openrouter-systemone,,13510,2026-11-18,2026-11-18
+decision-individual/decider-v1.2,simbench_di.router:OpenRouterSystemOne,perplexity/pplx-decider-v1.2,individual,,,openrouter-systemone,,13510,2026-11-18,2026-11-18
+decision-individual/drex-v2.0,simbench_di.router:OpenRouterSystemOne,nace-ai/drex-v2.0,individual,,,openrouter-systemone,,13510,2026-11-18,2026-11-18
+decision-individual/gpt-6-luna-decisions,simbench_di.router:OpenRouterSystemOne,openai/gpt-6-luna-decisions,individual,,,openrouter-systemone,,13510,2026-11-18,2026-11-18
+decision-individual/jev-1.14,simbench_di.router:OpenRouterSystemOne,typesafe/jev-1.14,individual,,,openrouter-systemone,,13510,2026-11-18,2026-11-18
+repeat/clef-r2,simbench_di.router:OpenRouterSystemOne,cloudflare/clef,,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/clef-r3,simbench_di.router:OpenRouterSystemOne,cloudflare/clef,,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/clef-share-r2,simbench_di.router:OpenRouterSystemOne,cloudflare/clef,share,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/clef-share-r3,simbench_di.router:OpenRouterSystemOne,cloudflare/clef,share,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/decider-flash-v1.2-r2,simbench_di.router:OpenRouterSystemOne,perplexity/pplx-decider-flash-v1.2,,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/decider-flash-v1.2-r3,simbench_di.router:OpenRouterSystemOne,perplexity/pplx-decider-flash-v1.2,,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/decider-flash-v1.2-share-r2,simbench_di.router:OpenRouterSystemOne,perplexity/pplx-decider-flash-v1.2,share,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/decider-flash-v1.2-share-r3,simbench_di.router:OpenRouterSystemOne,perplexity/pplx-decider-flash-v1.2,share,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/decider-v1.2-r2,simbench_di.router:OpenRouterSystemOne,perplexity/pplx-decider-v1.2,,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/decider-v1.2-r3,simbench_di.router:OpenRouterSystemOne,perplexity/pplx-decider-v1.2,,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/decider-v1.2-share-r2,simbench_di.router:OpenRouterSystemOne,perplexity/pplx-decider-v1.2,share,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/decider-v1.2-share-r3,simbench_di.router:OpenRouterSystemOne,perplexity/pplx-decider-v1.2,share,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/drex-v2.0-r2,simbench_di.router:OpenRouterSystemOne,nace-ai/drex-v2.0,,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/drex-v2.0-r3,simbench_di.router:OpenRouterSystemOne,nace-ai/drex-v2.0,,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/drex-v2.0-share-r2,simbench_di.router:OpenRouterSystemOne,nace-ai/drex-v2.0,share,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/drex-v2.0-share-r3,simbench_di.router:OpenRouterSystemOne,nace-ai/drex-v2.0,share,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/gpt-6-luna-decisions-r2,simbench_di.router:OpenRouterSystemOne,openai/gpt-6-luna-decisions,,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/gpt-6-luna-decisions-r3,simbench_di.router:OpenRouterSystemOne,openai/gpt-6-luna-decisions,,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/gpt-6-luna-decisions-share-r2,simbench_di.router:OpenRouterSystemOne,openai/gpt-6-luna-decisions,share,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/gpt-6-luna-decisions-share-r3,simbench_di.router:OpenRouterSystemOne,openai/gpt-6-luna-decisions,share,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/jev-1.14-r2,simbench_di.router:OpenRouterSystemOne,typesafe/jev-1.14,,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/jev-1.14-r3,simbench_di.router:OpenRouterSystemOne,typesafe/jev-1.14,,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/jev-1.14-share-r2,simbench_di.router:OpenRouterSystemOne,typesafe/jev-1.14,share,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+repeat/jev-1.14-share-r3,simbench_di.router:OpenRouterSystemOne,typesafe/jev-1.14,share,,,openrouter-systemone,,2500,2026-11-15,2026-11-15
+ablation/attr-removed-claude-haiku-5-5,simbench_di.claude_batch,claude-haiku-5-5,,low,4096,anthropic-message-batches,anthropic 2.8.0,852,2026-11-27,2026-11-27
+ablation/attr-removed-clef,simbench_di.router:OpenRouterSystemOne,cloudflare/clef,share,,,openrouter-systemone,,852,2026-11-27,2026-11-27
+ablation/attr-removed-decider-flash-v1.2,simbench_di.router:OpenRouterSystemOne,perplexity/pplx-decider-flash-v1.2,share,,,openrouter-systemone,,852,2026-11-27,2026-11-27
+ablation/attr-removed-decider-v1.2,simbench_di.router:OpenRouterSystemOne,perplexity/pplx-decider-v1.2,share,,,openrouter-systemone,,852,2026-11-27,2026-11-27
+ablation/attr-removed-drex-v2.0,simbench_di.router:OpenRouterSystemOne,nace-ai/drex-v2.0,share,,,openrouter-systemone,,852,2026-11-27,2026-11-27
+ablation/attr-removed-gpt-6-luna-decisions,simbench_di.router:OpenRouterSystemOne,openai/gpt-6-luna-decisions,share,,,openrouter-systemone,,852,2026-11-27,2026-11-27
+ablation/attr-removed-jev-1.14,simbench_di.router:OpenRouterSystemOne,typesafe/jev-1.14,share,,,openrouter-systemone,,852,2026-11-27,2026-11-27
+ablation/attr-shuffled-claude-haiku-5-5,simbench_di.claude_batch,claude-haiku-5-5,,low,4096,anthropic-message-batches,anthropic 2.8.0,852,2026-11-27,2026-11-27
+ablation/attr-shuffled-clef,simbench_di.router:OpenRouterSystemOne,cloudflare/clef,share,,,openrouter-systemone,,852,2026-11-27,2026-11-27
+ablation/attr-shuffled-decider-flash-v1.2,simbench_di.router:OpenRouterSystemOne,perplexity/pplx-decider-flash-v1.2,share,,,openrouter-systemone,,852,2026-11-27,2026-11-27
+ablation/attr-shuffled-decider-v1.2,simbench_di.router:OpenRouterSystemOne,perplexity/pplx-decider-v1.2,share,,,openrouter-systemone,,852,2026-11-27,2026-11-27
+ablation/attr-shuffled-drex-v2.0,simbench_di.router:OpenRouterSystemOne,nace-ai/drex-v2.0,share,,,openrouter-systemone,,852,2026-11-27,2026-11-27
+ablation/attr-shuffled-gpt-6-luna-decisions,simbench_di.router:OpenRouterSystemOne,openai/gpt-6-luna-decisions,share,,,openrouter-systemone,,852,2026-11-27,2026-11-27
+ablation/attr-shuffled-jev-1.14,simbench_di.router:OpenRouterSystemOne,typesafe/jev-1.14,share,,,openrouter-systemone,,852,2026-11-27,2026-11-27
+ablation/no-description-claude-haiku-5-5,simbench_di.claude_batch,claude-haiku-5-5,,low,4096,anthropic-message-batches,anthropic 2.8.0,6343,2026-11-27,2026-11-27
+ablation/no-description-clef,simbench_di.router:OpenRouterSystemOne,cloudflare/clef,share,,,openrouter-systemone,,6343,2026-11-27,2026-11-27
+ablation/no-description-decider-flash-v1.2,simbench_di.router:OpenRouterSystemOne,perplexity/pplx-decider-flash-v1.2,share,,,openrouter-systemone,,6343,2026-11-27,2026-11-27
+ablation/no-description-decider-v1.2,simbench_di.router:OpenRouterSystemOne,perplexity/pplx-decider-v1.2,share,,,openrouter-systemone,,6343,2026-11-27,2026-11-27
+ablation/no-description-drex-v2.0,simbench_di.router:OpenRouterSystemOne,nace-ai/drex-v2.0,share,,,openrouter-systemone,,6343,2026-11-27,2026-11-27
+ablation/no-description-gpt-6-luna-decisions,simbench_di.router:OpenRouterSystemOne,openai/gpt-6-luna-decisions,share,,,openrouter-systemone,,6343,2026-11-27,2026-11-27
+ablation/no-description-jev-1.14,simbench_di.router:OpenRouterSystemOne,typesafe/jev-1.14,share,,,openrouter-systemone,,6343,2026-11-27,2026-11-27
+batch/claude-haiku-5-5,simbench_di.claude_batch,claude-haiku-5-5,,low,4096,anthropic-message-batches,anthropic 2.8.0,2500,2026-11-14,2026-11-14
+batch/claude-haiku-5-5-suite,simbench_di.claude_batch,claude-haiku-5-5,,low,4096,anthropic-message-batches,anthropic 2.8.0,13510,2026-11-14,2026-11-14
+batch/claude-sonnet-5-5,simbench_di.claude_batch,claude-sonnet-5-5,,low,4096,anthropic-message-batches,anthropic 2.8.0,2500,2026-11-14,2026-11-14
+batch/claude-sonnet-5-5-suite,simbench_di.claude_batch,claude-sonnet-5-5,,low,4096,anthropic-message-batches,anthropic 2.8.0,13510,2026-11-14,2026-11-14
