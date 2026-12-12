@@ -20,7 +20,6 @@ Qwen3.8-27B and Qwen3.6-35B-A3B, asked the same way through OpenRouter.
 
 | Path | Contents |
 | --- | --- |
-| `posts/` | The two posts (Quarto) and their shared helpers (`_common.py`) and plot styles |
 | `results/` | Every table the posts read, as small CSV files |
 | `results/runs.csv` | Settings and dates of every model run: engine, model, prompt task, record counts |
 | `src/simbench_di/` | Building the suite from SimBench, the model engines, and scoring |
@@ -38,21 +37,20 @@ uv run dvc remote add --local -d storage s3://my-bucket/decision-simbench
 uv sync --extra s3                       # or gs, azure
 ```
 
-## Render the posts
+## The posts
 
-The posts read `results/` and the suite built from SimBench, so they need no model runs.
+The two posts live in [jrnold/jrnold-ai-posts](https://github.com/jrnold/jrnold-ai-posts), in
+`simbench-response-distributions/` and `simbench-group-differences/`. Each imports `results/` and
+the suite rows from this repo with `dvc import`, pinned to a commit, so a change here reaches a
+post only after `dvc update` there.
+
+To rebuild the suite rows they read:
 
 ```sh
-uv sync --group post
 uv run python -m simbench_di fetch       # SimBench CSVs, pinned to a Hugging Face revision
 uv run python -m simbench_di build       # data/processed/suite/{rows.jsonl.gz,manifest.json}
 uv run python scripts/ablation_rows.py data/processed/suite/rows.jsonl.gz data/processed/ablation
-uv run --group post quarto render posts/simbench-response-distributions.qmd   # HTML next to the .qmd
 ```
-
-Rendering needs [Quarto](https://quarto.org/). Each chart is a PNG (in `posts/figures/`) followed by
-its Vega-Lite spec in a `<script type="application/vnd.vegalite+json">` tag, which a page can use
-to draw the interactive version.
 
 ## Rebuild the analysis
 
@@ -130,7 +128,7 @@ the posts' methodology appendices give every equation.
 
 ## License
 
-Code: MIT (`LICENSE`). Results, posts, and anything derived from SimBench:
+Code: MIT (`LICENSE`). Results and anything derived from SimBench:
 CC BY-NC-SA 4.0, as SimBench requires (`LICENSE-DATA.md`).
 
 Not affiliated with the SimBench authors, the Decision Index maintainers, or any model provider.

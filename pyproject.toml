@@ -67,10 +67,6 @@ ignore = [
     "E501",     # embedded CSV fixtures
     "PTH123",   # open() in fixture writers
 ]
-"posts/_common.py" = [
-    # Plotting helpers moved out of the posts' setup chunks, where no hook checked them
-    "E501", "PD010", "PLR0917", "PLC0415", "S101", "ARG001", "ARG002",
-]
 "src/simbench_di/cli.py" = [
     "PLC0415",  # imports are lazy so `fetch`/`build` work without the optional kit or pyarrow
 ]
@@ -92,11 +88,6 @@ docstring-code-format = true
 
 [tool.ty.rules]
 all = "error"
-
-[[tool.ty.overrides]]
-include = ["posts/_common.py"]
-# Altair's chained mark_*().encode() calls trip ty's generic `__call__` typing
-rules = { missing-attribute = "ignore" }
 
 [tool.ty.terminal]
 error-on-warning = true
@@ -122,8 +113,6 @@ post = [
 
 [tool.deptry]
 known_first_party = ["simbench_di"]  # package name differs from the distribution name
-# posts/_common.py backs the Quarto posts, which render with the `post` group (altair, matplotlib)
-extend_exclude = ["posts"]
 
 [tool.deptry.per_rule_ignores]
 DEP001 = [
