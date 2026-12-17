@@ -1,5 +1,12 @@
 # decision-simbench
 
+Results: the two posts are in [`posts/`](posts/) and every table they read is in [`results/`](results/).
+
+![Code: MIT](https://img.shields.io/badge/code-MIT-blue)
+![Data: CC BY-NC-SA 4.0](https://img.shields.io/badge/data-CC%20BY--NC--SA%204.0-lightgrey)
+
+**Status: finished.** Analysis complete; results fixed, not maintained.
+
 Code and results for an analysis of whether decision models can predict how groups of people
 answer survey and decision questions.
 

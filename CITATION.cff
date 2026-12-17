@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+message: If you use this software or its results, please cite it as below.
+title: "decision-simbench"
+type: software
+authors:
+  - family-names: Arnold
+    given-names: Jeffrey B.
+repository-code: https://github.com/jrnold/decision-simbench
+license: MIT
+keywords:
+  - decision models
+  - SimBench
+  - survey responses
+  - Brier score
+abstract: >-
+  Code and results for an analysis of whether decision models can predict how groups of people
+  answer survey and decision questions. Six decision models, with Claude and open models as
+  reference points, are scored against the human answer shares of the 13,510 SimBench scenarios.
+  Results and posts are under CC BY-NC-SA 4.0, as SimBench requires.
+references:
+  - type: article
+    title: "SimBench: Benchmarking the Ability of Large Language Models to Simulate Human Behaviors"
+    authors:
+      - family-names: Hu
+        given-names: Tiancheng
+      - family-names: Baumann
+        given-names: Joachim
+      - family-names: Lupo
+        given-names: Lorenzo
+      - family-names: Collier
+        given-names: Nigel
+      - family-names: Hovy
+        given-names: Dirk
+      - family-names: Röttger
+        given-names: Paul
+    year: 2025
+    url: https://arxiv.org/abs/2510.17516
+    notes: arXiv 2510.17516
