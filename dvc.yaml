@@ -279,6 +279,52 @@ stages:
       - results/group-split.csv:
           cache: false
 
+  # Within-country scores with each model's run-to-run variation taken out (scripts/run_variation.py).
+  run-variation:
+    cmd: >-
+      uv run --frozen --group post python scripts/run_variation.py data/runs
+      data/processed/suite/rows.jsonl.gz results
+    deps:
+      - data/runs/batch/claude-sonnet-5-5-suite
+      - data/runs/batch/claude-haiku-5-5-suite
+      - data/runs/batch/claude-sonnet-5-5
+      - data/runs/batch/claude-haiku-5-5
+      - data/runs/decision
+      - data/runs/decision-share
+      - data/runs/repeat
+      - data/runs/generative
+      - data/processed/suite/rows.jsonl.gz
+      - scripts/run_variation.py
+      - scripts/group_split.py
+      - scripts/group_resolution.py
+      - scripts/alt_scores.py
+      - src/simbench_di/score.py
+    outs:
+      - results/run-variation.csv:
+          cache: false
+
+  # The differences between groups after rescaling, with the factor fitted on other questions or
+  # other surveys (scripts/heldout_rescale.py).
+  heldout-rescale:
+    cmd: >-
+      uv run --frozen --group post python scripts/heldout_rescale.py data/runs
+      data/processed/suite/rows.jsonl.gz results
+    deps:
+      - data/runs/batch/claude-sonnet-5-5-suite
+      - data/runs/batch/claude-haiku-5-5-suite
+      - data/runs/decision
+      - data/runs/decision-share
+      - data/runs/generative
+      - data/processed/suite/rows.jsonl.gz
+      - scripts/heldout_rescale.py
+      - scripts/group_split.py
+      - scripts/group_resolution.py
+      - scripts/alt_scores.py
+      - src/simbench_di/score.py
+    outs:
+      - results/heldout-rescale.csv:
+          cache: false
+
   # The Brier index and the alternatives to it, with intervals (scripts/alt_scores.py).
   alt-scores:
     cmd: >-

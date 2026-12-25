@@ -3930,3 +3930,134 @@ stages:
       hash: md5
       md5: c6f74b95c373713ec7877ea537d3fb6a
       size: 974883
+  run-variation:
+    cmd: uv run --frozen --group post python scripts/run_variation.py data/runs 
+      data/processed/suite/rows.jsonl.gz results
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/batch/claude-haiku-5-5
+      hash: md5
+      md5: 892f0abf014b651cfb3d5d0a0f758930.dir
+      size: 4636931
+      nfiles: 4
+    - path: data/runs/batch/claude-haiku-5-5-suite
+      hash: md5
+      md5: f962a43c64f5ef88bd2700030235af09.dir
+      size: 24398308
+      nfiles: 4
+    - path: data/runs/batch/claude-sonnet-5-5
+      hash: md5
+      md5: 48e5b9adc68b409903f6d12f643ccf12.dir
+      size: 4641629
+      nfiles: 4
+    - path: data/runs/batch/claude-sonnet-5-5-suite
+      hash: md5
+      md5: c9a8e7dc4b7b0a2aa348010e8fe2c050.dir
+      size: 24420783
+      nfiles: 4
+    - path: data/runs/decision
+      hash: md5
+      md5: 3838693f56051db4a4f211912496b3fc.dir
+      size: 167345037
+      nfiles: 19
+    - path: data/runs/decision-share
+      hash: md5
+      md5: 58971f17a84feeddceffacebc00117b2.dir
+      size: 166572540
+      nfiles: 19
+    - path: data/runs/generative
+      hash: md5
+      md5: e16783f7909aa4767c799e08b7b17cdb.dir
+      size: 35155758
+      nfiles: 9
+    - path: data/runs/repeat
+      hash: md5
+      md5: 59a16e5427dcc6dc8f5e7cb633176281.dir
+      size: 126215529
+      nfiles: 73
+    - path: scripts/alt_scores.py
+      hash: md5
+      md5: d4aebdc04adda244a12fc5e26e5433c1
+      size: 35295
+    - path: scripts/group_resolution.py
+      hash: md5
+      md5: 3a77c756fc45d5f25b951736d1fc089e
+      size: 8416
+    - path: scripts/group_split.py
+      hash: md5
+      md5: 0a64555f006753bf245950854b233895
+      size: 12220
+    - path: scripts/run_variation.py
+      hash: md5
+      md5: 151780e26fb6aac4c8512de74c74760a
+      size: 6503
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: results/run-variation.csv
+      hash: md5
+      md5: 1a54c8509cda9dee09f79393fe68b951
+      size: 1092
+  heldout-rescale:
+    cmd: uv run --frozen --group post python scripts/heldout_rescale.py 
+      data/runs data/processed/suite/rows.jsonl.gz results
+    deps:
+    - path: data/processed/suite/rows.jsonl.gz
+      hash: md5
+      md5: 0a2a4a6839a971cb41a6ab256201a912
+      size: 2193336
+    - path: data/runs/batch/claude-haiku-5-5-suite
+      hash: md5
+      md5: f962a43c64f5ef88bd2700030235af09.dir
+      size: 24398308
+      nfiles: 4
+    - path: data/runs/batch/claude-sonnet-5-5-suite
+      hash: md5
+      md5: c9a8e7dc4b7b0a2aa348010e8fe2c050.dir
+      size: 24420783
+      nfiles: 4
+    - path: data/runs/decision
+      hash: md5
+      md5: 3838693f56051db4a4f211912496b3fc.dir
+      size: 167345037
+      nfiles: 19
+    - path: data/runs/decision-share
+      hash: md5
+      md5: 58971f17a84feeddceffacebc00117b2.dir
+      size: 166572540
+      nfiles: 19
+    - path: data/runs/generative
+      hash: md5
+      md5: e16783f7909aa4767c799e08b7b17cdb.dir
+      size: 35155758
+      nfiles: 9
+    - path: scripts/alt_scores.py
+      hash: md5
+      md5: d4aebdc04adda244a12fc5e26e5433c1
+      size: 35295
+    - path: scripts/group_resolution.py
+      hash: md5
+      md5: 3a77c756fc45d5f25b951736d1fc089e
+      size: 8416
+    - path: scripts/group_split.py
+      hash: md5
+      md5: 0a64555f006753bf245950854b233895
+      size: 12220
+    - path: scripts/heldout_rescale.py
+      hash: md5
+      md5: c0bba4b93fc21611956a6e47701ec412
+      size: 6352
+    - path: src/simbench_di/score.py
+      hash: md5
+      md5: 7ef519dda16bd9fa805032c23daa274b
+      size: 10245
+    outs:
+    - path: results/heldout-rescale.csv
+      hash: md5
+      md5: 7303c17ee8ff042820dac9336a5e0d79
+      size: 31249

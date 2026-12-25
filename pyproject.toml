@@ -90,6 +90,9 @@ ban-relative-imports = "all"
 docstring-code-format = true
 
 
+[tool.ty.environment]
+extra-paths = ["scripts"]  # tests/test_group_scripts.py imports the analysis scripts
+
 [tool.ty.rules]
 all = "error"
 
@@ -129,9 +132,10 @@ extend_exclude = ["posts"]
 DEP001 = [
     "alt_scores",
     "group_resolution",
+    "group_split",
     "torch",
     "transformers",
-]  # alt_scores, group_resolution: sibling modules in scripts/; transformers: optional extra, imported lazily
+]  # alt_scores, group_*: sibling modules in scripts/; transformers: optional extra, imported lazily
 DEP002 = ["dvc", "pyarrow"]  # dvc is the pipeline CLI; pyarrow backs duckdb's parquet I/O
 # The `post` dependency group: scripts/ceiling.py, post_stats.py, alt_scores.py and the scripts that
 # import it run with `--group post`, outside the runtime lock.
