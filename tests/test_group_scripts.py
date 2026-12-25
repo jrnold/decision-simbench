@@ -70,6 +70,30 @@ def test_other_surveys_ignores_the_scored_survey():
     assert after == pytest.approx(before)
 
 
+def test_breakdown_adds_up_to_the_pooled_index():
+    rng = np.random.default_rng(2)
+    kinds = [np.moveaxis(np.array(surveys(s, sizes=(6, 6, 6))), 0, 2) for s in range(3)]
+    counts = [rng.integers(0, 3, 6).astype(float) for _ in kinds]
+    per = [q.sum(2) for q in kinds]
+    fits, true_var = hr.rescaled(per, counts)
+    earned, factors = fits["other_surveys"]
+    by_survey, by_kind = hr.breakdown(kinds, counts, factors)
+    assert by_survey == pytest.approx(100 * earned / true_var)
+    assert by_kind.shape == (2, 3)
+    # Weighted by true variance, the kinds average back to the pooled index
+    sums = np.sum([np.tensordot(c, q, 1) for q, c in zip(kinds, counts, strict=True)], 0)
+    true = sums[..., 2] - sums[..., 3]
+    pooled = hr.index(earned, true_var, pooled=True)
+    assert (by_kind * true).sum(1) / true.sum(1) == pytest.approx(pooled)
+
+
+def test_factor_steadies_with_more_questions():
+    per = surveys(sizes=(30, 30, 30))
+    sized = hr.factor_by_size(per, np.random.default_rng(0))
+    width = [np.ptp(np.percentile(sized[n][:, 0], [5, 95])) for n in hr.SIZES]
+    assert width == sorted(width, reverse=True)
+
+
 def test_factor_never_flips_the_sign():
     assert hr.slope(np.array([-1.0, 2.0])) == 0
     assert hr.slope(np.array([0.0, 0.0])) == 0

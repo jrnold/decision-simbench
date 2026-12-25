@@ -14,9 +14,11 @@ of people's shares, so it adds nothing to `sum x y`. Taking it out of the sums o
 - `var_ratio_without` = `(sum x^2 - R (T + U)) / (sum y^2 - noise)`
 
 The decision models (main prompt) ran three times, Claude twice; every run of a setup sent the same
-request (checked by payload hash). The open base models ran once, so they have no row. The
-intervals are 95% percentile intervals from resampling the repeated rows, so they cover the
-uncertainty in `T` and `U` only, not in the questions.
+question and group description (checked by payload hash). The open base models ran once, so they
+have no row. The intervals are 95% percentile intervals from a bootstrap that resamples questions
+within each survey, the same draw for every setup, and the repeated rows, so they cover the
+uncertainty in the scores and in `T` and `U`. `index_without_drop1` is `index_without` when the
+row that varies most is left out of `T` and `U`, to show how much rests on it.
 
 Writes `run-variation.csv`: one row per setup with the number of runs, the repeated whole-country
 and subgroup rows, the share of those rows whose answer never changed (`identical`), the root mean
@@ -89,30 +91,41 @@ def main(runs_dir, rows_path, out_dir):
     it, p, answered = load(runs_dir, rows_path)
     rows = list(read_jsonl(rows_path))
     names = list(RUNS)
-    cells = [c for by_question in structure(rows).values() for c in by_question.values()]
+    surveys = [list(by_question.values()) for by_question in structure(rows).values()]
+    cells = [c for by_question in surveys for c in by_question]
     ids = [r["_evaluation"]["run_id"] for r in rows]
     country = {ids[i] for c in cells for i in c.base.values()}
     subgroup = {ids[i] for c in cells for i, _, _ in c.sub}
-    sums = sum(question_sums(it, p, answered, c)[1].sum(1) for c in cells)  # setups x 5
+    # One array per survey, questions x setups x 5
+    per = [np.array([question_sums(it, p, answered, c)[1].sum(1) for c in s]) for s in surveys]
+    sums = np.sum([q.sum(0) for q in per], 0)
 
     rng = np.random.default_rng(SEED)
+    drawn = np.array(
+        [np.sum([q[rng.integers(0, len(q), len(q))].sum(0) for q in per], 0) for _ in range(B)]
+    )  # draws x setups x 5
     out, draws, point = [], {}, {}
     for setup, paths in REPEATS.items():
         runs = [answers(Path(runs_dir) / d / "results.jsonl") for d in paths]
         var = row_variances(runs, country | subgroup)
         t = np.array([v for i, v in sorted(var.items()) if i in country])
         u = np.array([v for i, v in sorted(var.items()) if i in subgroup])
-        s = sums[names.index(setup)]
+        m = names.index(setup)
+        s = sums[m]
         point[setup] = (without(s, 0.0), without(s, t.mean() + u.mean()))
         draws[setup] = np.array(
             [
-                without(s, rng.choice(t, len(t)).mean() + rng.choice(u, len(u)).mean())
-                for _ in range(B)
+                without(d[m], rng.choice(t, len(t)).mean() + rng.choice(u, len(u)).mean())
+                for d in drawn
             ]
         )
         (index, ratio), (index_wo, ratio_wo) = point[setup]
         lo, hi = np.percentile(draws[setup], [2.5, 97.5], axis=0)
         both = np.concatenate([t, u])
+        top = max(var, key=var.get)
+        drop = [
+            np.mean([v for i, v in var.items() if i in g and i != top]) for g in (country, subgroup)
+        ]
         out.append(
             {
                 "setup": setup,
@@ -125,6 +138,7 @@ def main(runs_dir, rows_path, out_dir):
                 "index_without": round(float(index_wo), 4),
                 "index_without_lo": round(float(lo[0]), 4),
                 "index_without_hi": round(float(hi[0]), 4),
+                "index_without_drop1": round(float(without(s, sum(drop))[0]), 4),
                 "var_ratio": round(float(ratio), 4),
                 "var_ratio_without": round(float(ratio_wo), 4),
                 "var_ratio_without_lo": round(float(lo[1]), 4),

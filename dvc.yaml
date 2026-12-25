@@ -324,6 +324,10 @@ stages:
     outs:
       - results/heldout-rescale.csv:
           cache: false
+      - results/heldout-rescale-by.csv:
+          cache: false
+      - results/rescale-factor-size.csv:
+          cache: false
 
   # The Brier index and the alternatives to it, with intervals (scripts/alt_scores.py).
   alt-scores:
